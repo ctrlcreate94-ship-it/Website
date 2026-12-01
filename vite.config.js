@@ -1,26 +1,31 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
-export default defineConfig({
-  // Keep the existing local preview path; GitHub Pages uses the new main repo path.
-  base: process.env.GITHUB_PAGES === "true" ? "/Website/" : "/ParivaarWebsite/",
-  server: {
-    proxy: {
-      "/api": "http://127.0.0.1:3001",
-      "/media": "http://127.0.0.1:3001",
-    },
-  },
-  build: {
-    rollupOptions: {
-      input: {
-        main: resolve(root, "index.html"),
-        portfolio: resolve(root, "portfolio.html"),
-        packages: resolve(root, "packages.html"),
-        admin: resolve(root, "admin.html"),
+export default defineConfig(({ mode }) => {
+  const { PORT = "3001" } = loadEnv(mode, process.cwd(), "PORT");
+  const apiOrigin = `http://127.0.0.1:${PORT}`;
+
+  return {
+    // Keep the existing local preview path; GitHub Pages uses the new main repo path.
+    base: process.env.GITHUB_PAGES === "true" ? "/Website/" : "/ParivaarWebsite/",
+    server: {
+      proxy: {
+        "/api": apiOrigin,
+        "/media": apiOrigin,
       },
     },
-  },
+    build: {
+      rollupOptions: {
+        input: {
+          main: resolve(root, "index.html"),
+          portfolio: resolve(root, "portfolio.html"),
+          packages: resolve(root, "packages.html"),
+          admin: resolve(root, "admin.html"),
+        },
+      },
+    },
+  };
 });

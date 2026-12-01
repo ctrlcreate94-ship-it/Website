@@ -422,6 +422,11 @@ try {
   await writeFile(catalogPath, "[]\n", "utf8");
 }
 
-app.listen(port, "127.0.0.1", () => {
+app.listen(port, "127.0.0.1", (error) => {
+  if (error) {
+    console.error(`Parivaar publishing API could not listen on 127.0.0.1:${port}:`, error);
+    process.exitCode = 1;
+    return;
+  }
   console.log(`Parivaar publishing API listening on 127.0.0.1:${port}`);
 });
