@@ -3,78 +3,23 @@ import React, { useEffect, useState } from "react";
 const BASE_URL = import.meta.env.BASE_URL;
 const INSTAGRAM_URL = "https://www.instagram.com/parivaarphotography/";
 const FACEBOOK_URL = "https://www.facebook.com/ParivaarPhotography";
-const ENGAGEMENT_GALLERY_URL = "https://parivaarphotography01.pixieset.com/yashlynengagement/";
 const PHONE_NUMBER = "081 486 8063";
 const PHONE_LINK = "tel:+27814868063";
 const WHATSAPP_LINK = "https://wa.me/27814868063";
 const EMAIL_ADDRESS = "photography@parivaar.co.za";
 const CONTACT_API_URL = import.meta.env.VITE_CONTACT_API_URL || "https://www.parivaar.co.za/api";
 const EMAIL_LINK = `mailto:${EMAIL_ADDRESS}`;
+const PORTFOLIO_API_URL = import.meta.env.DEV
+  ? "/api/portfolio"
+  : `${CONTACT_API_URL.replace(/\/$/, "")}/portfolio`;
 
 const portfolioProjects = [
   {
-    id: "yashlyn-danielle-engagement",
-    title: "Yashlyn & Danielle’s engagement",
-    category: "Engagement",
-    date: "May 12, 2025",
-    description: "A collection of moments from a day worth remembering.",
-    galleryUrl: ENGAGEMENT_GALLERY_URL,
-    images: [
-      {
-        id: "park",
-        label: "A moment in the park",
-        alt: "Yashlyn and Danielle embracing beneath the trees in a park.",
-        image: `${BASE_URL}images/portfolio/engagement-01.jpg`,
-      },
-      {
-        id: "together",
-        label: "Love in full bloom",
-        alt: "Yashlyn and Danielle sharing a close moment over a bouquet of red roses.",
-        image: `${BASE_URL}images/portfolio/engagement-02.jpg`,
-      },
-      {
-        id: "walk",
-        label: "A quiet walk together",
-        alt: "Yashlyn and Danielle holding hands in a park.",
-        image: `${BASE_URL}images/portfolio/engagement-03.jpg`,
-      },
-      {
-        id: "close",
-        label: "Close to you",
-        alt: "Yashlyn and Danielle smiling together.",
-        image: `${BASE_URL}images/portfolio/engagement-04.jpg`,
-      },
-      {
-        id: "before",
-        label: "Before the big question",
-        alt: "Yashlyn holding a red rose outside at golden hour.",
-        image: `${BASE_URL}images/portfolio/engagement-05.jpg`,
-      },
-      {
-        id: "question",
-        label: "The big question",
-        alt: "One partner kneels to propose beneath an illuminated Marry Me sign.",
-        image: `${BASE_URL}images/portfolio/engagement-06.jpg`,
-      },
-      {
-        id: "together-always",
-        label: "The moment, together",
-        alt: "The couple sitting together on a red carpet beneath a Marry Me sign.",
-        image: `${BASE_URL}images/portfolio/engagement-07.jpg`,
-      },
-      {
-        id: "yes",
-        label: "A joyful yes",
-        alt: "A joyful reaction as one partner kneels with a red rose.",
-        image: `${BASE_URL}images/portfolio/engagement-08.jpg`,
-      },
-      {
-        id: "ring",
-        label: "A promise to keep",
-        alt: "One partner shows the engagement ring while embracing the other.",
-        image: `${BASE_URL}images/portfolio/engagement-09.jpg`,
-      },
-    ],
+    id: "public-portfolio",
+    title: "Selected moments",
+    category: "Public portfolio",
+    description: "A collection of celebrations and moments worth remembering.",
+    images: [],
   },
 ];
 
@@ -208,15 +153,59 @@ function PhotoPlaceholder({ item, hero = false }) {
   );
 }
 
-function PortfolioCard({ item, index, project }) {
+export function usePublishedPortfolioImages(enabled = true) {
+  const [publishedImages, setPublishedImages] = useState([]);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let active = true;
+    const loadImages = async () => {
+      try {
+        const response = await fetch(PORTFOLIO_API_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error("The public portfolio could not be loaded.");
+        const images = await response.json();
+        if (!active || !Array.isArray(images)) return;
+
+        const mediaOrigin = import.meta.env.DEV
+          ? window.location.origin
+          : new URL(CONTACT_API_URL, window.location.origin).origin;
+        setPublishedImages(images.map((image) => ({
+          ...image,
+          image: new URL(image.image, mediaOrigin).href,
+        })));
+      } catch {
+        if (active) setPublishedImages([]);
+      }
+    };
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void loadImages();
+    };
+    void loadImages();
+    const refreshTimer = window.setInterval(loadImages, 30000);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      active = false;
+      window.clearInterval(refreshTimer);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [enabled]);
+
+  return publishedImages;
+}
+
+function PortfolioCard({ item, index }) {
   return (
     <figure className={`portfolio-card portfolio-card--${index + 1}`}>
       <a
         className="portfolio-card__link"
-        href={item.galleryUrl || ENGAGEMENT_GALLERY_URL}
+        href={item.image}
         target="_blank"
         rel="noreferrer"
-        aria-label={item.galleryUrl ? `View ${item.label}` : `View the full ${project.title} gallery: ${item.label}`}
+        aria-label={`View ${item.label}`}
       >
         <img
           className="portfolio-card__image"
@@ -283,27 +272,13 @@ function Hero() {
   );
 }
 
-function Portfolio({ compact = false }) {
-  const [publishedImages, setPublishedImages] = useState([]);
-
-  useEffect(() => {
-    let active = true;
-
-    fetch("/api/portfolio")
-      .then((response) => (response.ok ? response.json() : []))
-      .then((images) => {
-        if (active && Array.isArray(images)) setPublishedImages(images);
-      })
-      .catch(() => {});
-
-    return () => {
-      active = false;
-    };
-  }, []);
+function Portfolio({ compact = false, images }) {
+  const fetchedImages = usePublishedPortfolioImages(images === undefined);
+  const publishedImages = images ?? fetchedImages;
 
   const projects = portfolioProjects.map((project) => ({
     ...project,
-    images: [...publishedImages, ...project.images],
+    images: publishedImages,
   }));
 
   return (
@@ -320,31 +295,26 @@ function Portfolio({ compact = false }) {
           >
             <div className="section-heading">
               <div>
-                <p className="eyebrow"><span className="eyebrow__line" /> Previous work · {project.category}</p>
+                <p className="eyebrow"><span className="eyebrow__line" /> {project.category}</p>
                 <h2 id={`${project.id}-title`}>{project.title}</h2>
               </div>
-              <p className="section-heading__aside">
-                {project.description}
-                <span>{project.date}</span>
-              </p>
+              {project.description && <p className="section-heading__aside">{project.description}</p>}
             </div>
             <div className="portfolio-grid">
-              {items.map((item, index) => (
-                <PortfolioCard item={item} index={index} key={item.id} project={project} />
-              ))}
+              {items.length ? items.map((item, index) => (
+                <PortfolioCard item={item} index={index} key={item.id} />
+              )) : (
+                <p className="portfolio-empty-message">New photos will appear here when they are added to the server’s public portfolio folder.</p>
+              )}
             </div>
-            <div className="portfolio__bottom">
-              <span>01 — {String(items.length).padStart(2, "0")}</span>
-              <a
-                className="text-link"
-                href={compact ? `${BASE_URL}portfolio.html` : project.galleryUrl}
-                target={compact ? undefined : "_blank"}
-                rel={compact ? undefined : "noreferrer"}
-              >
-                {compact ? "Explore the full portfolio" : `View the full ${project.category.toLowerCase()} gallery`}
-                <ArrowIcon diagonal />
-              </a>
-            </div>
+            {compact && (
+              <div className="portfolio__bottom">
+                <span>01 — {String(items.length).padStart(2, "0")}</span>
+                <a className="text-link" href={`${BASE_URL}portfolio.html`}>
+                  Explore the full portfolio <ArrowIcon diagonal />
+                </a>
+              </div>
+            )}
           </section>
         );
       })}
@@ -649,6 +619,9 @@ export function useScrollReveal() {
 
     let previousScrollY = window.scrollY;
     let scrollDirection = "down";
+    const selector = "main > section > *, main > section .service-item, main > section .process-step, main > section .portfolio-card, main > section .package-card";
+    const targets = new Set();
+    const sectionTargetCounts = new Map();
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
       if (currentScrollY !== previousScrollY) {
@@ -657,10 +630,6 @@ export function useScrollReveal() {
       }
     };
 
-    const targets = document.querySelectorAll(
-      "main > section > *, main > section .service-item, main > section .process-step, main > section .portfolio-card, main > section .package-card",
-    );
-    const sectionTargetCounts = new Map();
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -675,8 +644,9 @@ export function useScrollReveal() {
       { threshold: 0.12 },
     );
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    targets.forEach((target) => {
+    const observeTarget = (target) => {
+      if (targets.has(target)) return;
+      targets.add(target);
       const section = target.closest("main > section");
       const index = sectionTargetCounts.get(section) ?? 0;
       sectionTargetCounts.set(section, index + 1);
@@ -684,10 +654,24 @@ export function useScrollReveal() {
       target.dataset.scrollSide = index % 2 === 0 ? "left" : "right";
       target.style.setProperty("--scroll-reveal-delay", `${(index % 2) * 120}ms`);
       observer.observe(target);
+    };
+    const scanNode = (node) => {
+      if (!(node instanceof Element)) return;
+      if (node.matches(selector)) observeTarget(node);
+      node.querySelectorAll(selector).forEach(observeTarget);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    document.querySelectorAll(selector).forEach(observeTarget);
+    const mutationObserver = new MutationObserver((records) => {
+      records.forEach((record) => record.addedNodes.forEach(scanNode));
     });
+    const main = document.querySelector("main");
+    if (main) mutationObserver.observe(main, { childList: true, subtree: true });
 
     return () => {
       observer.disconnect();
+      mutationObserver.disconnect();
       window.removeEventListener("scroll", handleScroll);
       targets.forEach((target) => {
         target.classList.remove("scroll-reveal", "is-visible");

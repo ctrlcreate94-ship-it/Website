@@ -2,8 +2,9 @@ import "dotenv/config";
 import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import express from "express";
+import nodemailer from "nodemailer";
 import { createClient } from "webdav";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -33,6 +34,20 @@ const webdav = nextcloudConfigured
   ? createClient(process.env.NEXTCLOUD_URL, {
       username: process.env.NEXTCLOUD_USERNAME,
       password: process.env.NEXTCLOUD_APP_PASSWORD,
+    })
+  : null;
+const smtpConfigured = Boolean(
+  process.env.SMTP_HOST && process.env.SMTP_PORT && process.env.SMTP_USER && process.env.SMTP_PASSWORD,
+);
+const mailTransport = smtpConfigured
+  ? nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT),
+      secure: Number(process.env.SMTP_PORT) === 465,
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASSWORD,
+      },
     })
   : null;
 
@@ -130,6 +145,35 @@ async function writeCatalog(items) {
   await rename(temporaryPath, catalogPath);
 }
 
+async function findPublishedImages(directory = publishedDirectory, relativeDirectory = "") {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const images = [];
+
+  for (const entry of entries) {
+    if (entry.name.startsWith(".")) continue;
+    const relativePath = path.join(relativeDirectory, entry.name);
+    const absolutePath = path.join(directory, entry.name);
+
+    if (entry.isDirectory()) {
+      images.push(...await findPublishedImages(absolutePath, relativePath));
+      continue;
+    }
+    if (!entry.isFile() || !imageExtension(entry.name)) continue;
+
+    const fileInfo = await stat(absolutePath);
+    if (fileInfo.size > maxImageBytes) continue;
+    images.push({ relativePath, modifiedAt: fileInfo.mtimeMs });
+  }
+
+  return images;
+}
+
+function labelFromImagePath(relativePath) {
+  const filename = path.posix.basename(relativePath.replaceAll(path.sep, "/"));
+  const words = filename.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  return words.replace(/\b[a-z]/g, (letter) => letter.toUpperCase()) || "Portfolio photo";
+}
+
 function imageExtension(fileName) {
   const extension = path.posix.extname(fileName).toLowerCase();
   return allowedExtensions.has(extension) ? extension : "";
@@ -161,8 +205,7 @@ function checkContactLimit(request, response) {
 }
 
 app.post("/api/contact", async (request, response) => {
-  const { RESEND_API_KEY, RESEND_FROM_EMAIL } = process.env;
-  if (!RESEND_API_KEY || !RESEND_FROM_EMAIL) {
+  if (!mailTransport) {
     return response.status(503).json({ error: "The enquiry email service is not configured." });
   }
   if (!checkContactLimit(request, response)) return;
@@ -178,44 +221,47 @@ app.post("/api/contact", async (request, response) => {
   }
 
   try {
-    const resendResponse = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: RESEND_FROM_EMAIL,
-        to: ["photography@parivaar.co.za"],
-        reply_to: email.trim(),
-        subject: `Photography enquiry from ${name.trim()}`,
-        text: [
-          `Name: ${name.trim()}`,
-          `Email: ${email.trim()}`,
-          `Phone: ${String(phone || "Not provided").trim()}`,
-          `Photography needs: ${needs.trim()}`,
-          "",
-          "Message:",
-          message.trim(),
-        ].join("\n"),
-      }),
+    await mailTransport.sendMail({
+      from: process.env.SMTP_USER,
+      to: process.env.CONTACT_TO_EMAIL || "photography@parivaar.co.za",
+      replyTo: email.trim(),
+      subject: `Photography enquiry from ${name.trim()}`,
+      text: [
+        `Name: ${name.trim()}`,
+        `Email: ${email.trim()}`,
+        `Phone: ${String(phone || "Not provided").trim()}`,
+        `Photography needs: ${needs.trim()}`,
+        "",
+        "Message:",
+        message.trim(),
+      ].join("\n"),
     });
-    if (!resendResponse.ok) {
-      console.error("Resend rejected a contact enquiry:", resendResponse.status, await resendResponse.text());
-      return response.status(502).json({ error: "The email service could not send your enquiry. Please try again or email us directly." });
-    }
     response.json({ success: true });
   } catch (error) {
-    console.error("Resend contact request failed:", error);
+    console.error("SMTP contact request failed:", error);
     response.status(502).json({ error: "The email service is temporarily unavailable. Please try again or email us directly." });
   }
 });
 
 app.get("/api/portfolio", async (_request, response, next) => {
   try {
-    response.set("Cache-Control", "no-store");
-    const items = await readCatalog();
-    response.json(items.map(({ id, label, alt, image, galleryUrl }) => ({ id, label, alt, image, galleryUrl })));
+    response.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+    const [catalog, files] = await Promise.all([readCatalog(), findPublishedImages()]);
+    const metadataByImage = new Map(catalog.map((item) => [item.image, item]));
+    const items = files
+      .sort((first, second) => second.modifiedAt - first.modifiedAt || first.relativePath.localeCompare(second.relativePath))
+      .map(({ relativePath }) => {
+        const image = `/media/${relativePath.split(path.sep).map(encodeURIComponent).join("/")}`;
+        const metadata = metadataByImage.get(image);
+        const label = metadata?.label || labelFromImagePath(relativePath);
+        return {
+          id: metadata?.id || relativePath,
+          label,
+          alt: metadata?.alt || label,
+          image,
+        };
+      });
+    response.json(items);
   } catch (error) {
     next(error);
   }
