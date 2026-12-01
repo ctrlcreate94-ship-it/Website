@@ -7,7 +7,7 @@ const PHONE_NUMBER = "081 486 8063";
 const PHONE_LINK = "tel:+27814868063";
 const WHATSAPP_LINK = "https://wa.me/27814868063";
 const EMAIL_ADDRESS = "photography@parivaar.co.za";
-const CONTACT_API_URL = import.meta.env.VITE_CONTACT_API_URL || "https://www.parivaar.co.za/api";
+const CONTACT_API_URL = import.meta.env.VITE_CONTACT_API_URL || (import.meta.env.DEV ? "/api" : "https://www.parivaar.co.za/api");
 const EMAIL_LINK = `mailto:${EMAIL_ADDRESS}`;
 const PORTFOLIO_API_URL = import.meta.env.DEV
   ? "/api/portfolio"
