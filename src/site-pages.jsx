@@ -141,8 +141,11 @@ const pages = {
     eyebrow: "PRINTS & KEEPSAKES",
     title: "Photographs, made tangible.",
     intro: "Keep the moments you love close with printed photographs, albums, photobooks, canvas and thoughtful custom pieces.",
-    image: "images/portfolio/engagement-cover.jpg",
-    imageAlt: "A favourite moment from a Parivaar Photography celebration",
+    collageImages: [
+      "images/ImagesToUse/IMG1.jpeg",
+      "images/ImagesToUse/IMG2.jpeg",
+      "images/ImagesToUse/IMG3.jpeg",
+    ],
     action: "Ask about prints",
     cards: [
       { title: "Albums & photobooks", text: "Bring a collection of favourite photographs together in a format made to revisit and share.", image: "images/portfolio/engagement-02.jpg", alt: "A couple sharing a quiet moment" },
@@ -172,6 +175,18 @@ const pages = {
     intro: "A journal for the traditions, family connections and moments that give a celebration its meaning.",
     image: "images/dhramadiary/dharma-diary-animation.jpg",
     imageAlt: "Illustrations of a palace garden and a peacock among flowers.",
+    diaryPages: [
+      { image: "images/dhramadiary/DD1.jpeg", title: "Hindu festivals & sacred calendar", alt: "Open diary spread with festival dates and a sacred calendar." },
+      { image: "images/dhramadiary/DD2.jpeg", title: "The 108 intentions", alt: "A page of the diary with a 108 intentions design." },
+      { image: "images/dhramadiary/DD3.jpeg", title: "Monthly journal", alt: "Open monthly journal pages with a dotted writing layout." },
+      { image: "images/dhramadiary/DD4.jpeg", title: "Intentions journal", alt: "Diary cover featuring the 108 intentions design." },
+      { image: "images/dhramadiary/DD5.jpeg", title: "Weekly meal plan", alt: "A weekly meal planning page in the diary." },
+      { image: "images/dhramadiary/DD6.jpeg", title: "2027 vision board", alt: "Diary cover for the 2027 vision board." },
+    ],
+    coverOptions: [
+      { image: "images/dhramadiary/DD7.jpeg", title: "Water Temple", alt: "Water Temple cover option, with a palace garden beside a pond." },
+      { image: "images/dhramadiary/DD8.jpeg", title: "Peacock Himalayas", alt: "Peacock Himalayas cover option, with a peacock in a mountain garden." },
+    ],
     comingSoon: true,
   },
 };
@@ -186,7 +201,13 @@ function EditorialPage({ page }) {
       <Header page={content.page} />
       <main id="main-content">
         <section className={`editorial-page-hero editorial-page-hero--${page}`} id={page} aria-labelledby={`${page}-title`}>
-          <img className="editorial-page-hero__image" src={`${BASE_URL}${content.image}`} alt={content.imageAlt} fetchPriority="high" />
+          {content.collageImages ? (
+            <div className="prints-hero-collage" role="img" aria-label="Prints collage featuring three Parivaar photographs">
+              {content.collageImages.map((image) => <img key={image} src={`${BASE_URL}${image}`} alt="" fetchPriority="high" />)}
+            </div>
+          ) : (
+            <img className="editorial-page-hero__image" src={`${BASE_URL}${content.image}`} alt={content.imageAlt} fetchPriority="high" />
+          )}
           <div className="editorial-page-hero__copy">
             <p className="eyebrow"><span className="eyebrow__line" /> {content.eyebrow}</p>
             <h1 id={`${page}-title`}>{content.title}</h1>
@@ -201,6 +222,30 @@ function EditorialPage({ page }) {
             <p className="eyebrow"><span className="eyebrow__line" /> A NEW CHAPTER</p>
             <h2 id="diary-coming-title">A story to read.<br /><em>A keepsake to treasure.</em></h2>
             <p>Ask us about The Dharma Diary or send an order request. We’ll reply with availability and the next steps.</p>
+            <section className="diary-preview" aria-labelledby="diary-preview-title">
+              <p className="eyebrow"><span className="eyebrow__line" /> INSIDE THE DIARY</p>
+              <h3 id="diary-preview-title">A little look inside</h3>
+              <div className="diary-preview-grid">
+                {content.diaryPages.map((item) => (
+                  <figure className="diary-preview-card" key={item.title}>
+                    <div className="diary-preview-card__image"><img src={`${BASE_URL}${item.image}`} alt={item.alt} loading="lazy" /></div>
+                    <figcaption>{item.title}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+            <section className="diary-covers" aria-labelledby="diary-covers-title">
+              <p className="eyebrow"><span className="eyebrow__line" /> COVER DESIGNS</p>
+              <h3 id="diary-covers-title">2 cover page options</h3>
+              <div className="diary-cover-grid">
+                {content.coverOptions.map((item) => (
+                  <figure className="diary-cover-card" key={item.title}>
+                    <div className="diary-cover-card__image"><img src={`${BASE_URL}${item.image}`} alt={item.alt} loading="lazy" /></div>
+                    <figcaption>{item.title}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
             <DharmaDiaryForm />
           </section>
         ) : (
