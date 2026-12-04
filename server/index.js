@@ -221,11 +221,14 @@ app.post("/api/contact", async (request, response) => {
   }
 
   try {
+    const isDharmaDiary = needs.trim() === "The Dharma Diary";
     await mailTransport.sendMail({
       from: process.env.SMTP_USER,
-      to: process.env.CONTACT_TO_EMAIL || "photography@parivaar.co.za",
+      to: isDharmaDiary
+        ? (process.env.DIARY_TO_EMAIL || "prints@parivaar.co.za")
+        : (process.env.CONTACT_TO_EMAIL || "photography@parivaar.co.za"),
       replyTo: email.trim(),
-      subject: `Photography enquiry from ${name.trim()}`,
+      subject: `${isDharmaDiary ? "Dharma Diary request" : "Photography enquiry"} from ${name.trim()}`,
       text: [
         `Name: ${name.trim()}`,
         `Email: ${email.trim()}`,

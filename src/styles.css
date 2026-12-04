@@ -2945,6 +2945,12 @@ h2 em {
   line-height: 1.8;
 }
 
+.diary-order-form {
+  max-width: 760px;
+  margin: 42px auto 0;
+  text-align: left;
+}
+
 @media (max-width: 760px) {
   .main-nav { width: min(460px, 92vw); padding: 80px 34px 30px; }
   .main-nav a { font-size: 28px; padding-block: 10px; }

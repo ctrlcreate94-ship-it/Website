@@ -4,6 +4,136 @@ import { Footer, Header, useScrollReveal } from "./App.jsx";
 import "./styles.css";
 
 const BASE_URL = import.meta.env.BASE_URL;
+const DIARY_API_URL = import.meta.env.VITE_CONTACT_API_URL || (import.meta.env.DEV ? "/api" : "https://www.parivaar.co.za/api");
+
+function DharmaDiaryForm() {
+  const [status, setStatus] = React.useState("idle");
+  const [error, setError] = React.useState("");
+  const [requestType, setRequestType] = React.useState("Enquiry");
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const values = Object.fromEntries(formData);
+    const details = [
+      `Request type: ${values.requestType}`,
+      values.item ? `Item: ${values.item}` : "",
+      values.quantity ? `Quantity: ${values.quantity}` : "",
+      values.fulfilment ? `Delivery or collection: ${values.fulfilment}` : "",
+      values.location ? `Delivery area: ${values.location}` : "",
+      "",
+      "Message:",
+      values.message,
+    ].filter((line) => line !== undefined && line !== "").join("\n");
+
+    setError("");
+    setStatus("sending");
+    try {
+      const response = await fetch(`${DIARY_API_URL.replace(/\/$/, "")}/contact`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-Requested-With": "parivaarcloud",
+        },
+        body: JSON.stringify({
+          name: values.name,
+          email: values.email,
+          phone: values.phone,
+          needs: "The Dharma Diary",
+          requestType: values.requestType,
+          item: values.item,
+          quantity: values.quantity,
+          fulfilment: values.fulfilment,
+          location: values.location,
+          message: details,
+          company: values.company,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.success !== true) {
+        throw new Error(result.error || "The form could not be sent. Please try again.");
+      }
+      form.reset();
+      setStatus("success");
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "Please try again.");
+      setStatus("error");
+    }
+  }
+
+  return (
+    <form className="contact-form diary-order-form" onSubmit={handleSubmit}>
+      <div className="contact-form__heading">
+        <span>01 / Dharma Diary</span>
+        <p>Send an enquiry or an order request. We’ll confirm availability, pricing and next steps by email.</p>
+      </div>
+      <div className="form-grid">
+        <label className="form-field">
+          <span>I would like to <i>*</i></span>
+          <select name="requestType" value={requestType} onChange={(event) => setRequestType(event.target.value)} required>
+            <option value="Enquiry">Enquiry</option>
+            <option value="Place an order">Place an order</option>
+          </select>
+        </label>
+        <label className="form-field">
+          <span>Name <i>*</i></span>
+          <input name="name" autoComplete="name" placeholder="Your name" required maxLength={120} />
+        </label>
+        <label className="form-field">
+          <span>Email <i>*</i></span>
+          <input name="email" type="email" autoComplete="email" placeholder="you@example.com" required maxLength={254} />
+        </label>
+        <label className="form-field">
+          <span>Phone <small>(optional)</small></span>
+          <input name="phone" type="tel" autoComplete="tel" placeholder="Your number" maxLength={80} />
+        </label>
+        <label className="form-field">
+          <span>Item <small>(if known)</small></span>
+          <input name="item" placeholder="What are you interested in?" maxLength={160} required={requestType === "Place an order"} />
+        </label>
+        <label className="form-field">
+          <span>Quantity <small>(for orders)</small></span>
+          <input name="quantity" type="number" min="1" max="500" placeholder="e.g. 1" required={requestType === "Place an order"} />
+        </label>
+        <label className="form-field">
+          <span>Delivery or collection <small>(optional)</small></span>
+          <select name="fulfilment" defaultValue="">
+            <option value="">Not sure yet</option>
+            <option>Delivery</option>
+            <option>Collection</option>
+          </select>
+        </label>
+        <label className="form-field">
+          <span>Delivery area <small>(if applicable)</small></span>
+          <input name="location" placeholder="Town or suburb" maxLength={160} />
+        </label>
+        <label className="form-field form-field--wide">
+          <span>Message <i>*</i></span>
+          <textarea name="message" rows="3" placeholder="Tell us what you have in mind..." required maxLength={4000} />
+        </label>
+        <label className="contact-form__honeypot" aria-hidden="true">
+          Leave this field empty
+          <input name="company" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
+      <div className="contact-form__footer">
+        <p className={`contact-form__status contact-form__status--${status}`} aria-live="polite" role="status">
+          <span>
+            {status === "sending" && "Sending your request..."}
+            {status === "success" && "Thank you. Your request has been sent to The Dharma Diary team."}
+            {status === "error" && `${error} If it continues, email prints@parivaar.co.za.`}
+            {status === "idle" && "Order requests are not confirmed until we reply to you."}
+          </span>
+        </p>
+        <button className="button" type="submit" disabled={status === "sending"}>
+          {status === "sending" ? "Sending..." : "Send request"}
+        </button>
+      </div>
+    </form>
+  );
+}
 
 const pages = {
   prints: {
@@ -69,9 +199,9 @@ function EditorialPage({ page }) {
         {content.comingSoon ? (
           <section className="diary-coming-soon section-wrap" aria-labelledby="diary-coming-title">
             <p className="eyebrow"><span className="eyebrow__line" /> A NEW CHAPTER</p>
-            <h2 id="diary-coming-title">The first stories are<br /><em>being prepared.</em></h2>
-            <p>Come back soon for notes and stories from the Parivaar community.</p>
-            <a className="button" href={`${BASE_URL}portfolio.html`}>Explore the portfolio</a>
+            <h2 id="diary-coming-title">A story to read.<br /><em>A keepsake to treasure.</em></h2>
+            <p>Ask us about The Dharma Diary or send an order request. We’ll reply with availability and the next steps.</p>
+            <DharmaDiaryForm />
           </section>
         ) : (
           <section className="editorial-page-content section-wrap" aria-label={`${content.page} details`}>
