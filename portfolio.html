@@ -24,6 +24,16 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      try {
+        if (sessionStorage.getItem("parivaar-page-transition")) {
+          const style = document.createElement("style");
+          style.textContent = "html,body,#root{background:#173b32!important}#root{visibility:hidden}";
+          document.head.append(style);
+          window.__parivaarTransitionStyle = style;
+        }
+      } catch {}
+    </script>
     <script type="module" src="/src/portfolio.jsx"></script>
   </body>
 </html>

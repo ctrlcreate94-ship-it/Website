@@ -243,6 +243,50 @@ app.post("/api/contact", async (request, response) => {
   }
 });
 
+app.get("/api/reviews", async (_request, response) => {
+  const { GOOGLE_PLACES_API_KEY, GOOGLE_PLACE_ID } = process.env;
+  response.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+  if (!GOOGLE_PLACES_API_KEY || !GOOGLE_PLACE_ID) {
+    return response.status(503).json({ error: "Google Reviews are not configured on the server." });
+  }
+
+  try {
+    const googleResponse = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(GOOGLE_PLACE_ID)}`, {
+      headers: {
+        "X-Goog-Api-Key": GOOGLE_PLACES_API_KEY,
+        "X-Goog-FieldMask": "id,displayName,rating,userRatingCount,reviews,googleMapsUri",
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!googleResponse.ok) {
+      console.error("Google Reviews request failed:", googleResponse.status);
+      return response.status(502).json({ error: "Google Reviews could not be loaded right now." });
+    }
+
+    const place = await googleResponse.json();
+    response.json({
+      businessName: place.displayName?.text || "Parivaar Photography",
+      rating: place.rating ?? null,
+      reviewCount: place.userRatingCount ?? 0,
+      mapsUri: place.googleMapsUri || null,
+      reviews: (place.reviews || []).map((review) => ({
+        rating: review.rating ?? null,
+        text: review.text?.text || "",
+        author: review.authorAttribution?.displayName || "Google user",
+        authorUri: review.authorAttribution?.uri || null,
+        authorPhoto: review.authorAttribution?.photoUri || null,
+        relativeTime: review.relativePublishTimeDescription || "",
+        publishTime: review.publishTime || null,
+        googleMapsUri: review.googleMapsUri || null,
+        flagContentUri: review.flagContentUri || null,
+      })),
+    });
+  } catch (error) {
+    console.error("Google Reviews request failed:", error.name || "error");
+    response.status(502).json({ error: "Google Reviews could not be loaded right now." });
+  }
+});
+
 app.get("/api/portfolio", async (_request, response, next) => {
   try {
     response.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });

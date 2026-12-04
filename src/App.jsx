@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const BASE_URL = import.meta.env.BASE_URL;
 const INSTAGRAM_URL = "https://www.instagram.com/parivaarphotography/";
@@ -12,6 +12,20 @@ const EMAIL_LINK = `mailto:${EMAIL_ADDRESS}`;
 const PORTFOLIO_API_URL = import.meta.env.DEV
   ? "/api/portfolio"
   : `${CONTACT_API_URL.replace(/\/$/, "")}/portfolio`;
+const PAGE_TRANSITION_KEY = "parivaar-page-transition";
+const PAGE_TRANSITION_MS = 850;
+const PAGE_ORDER = ["home", "portfolio", "reviews", "photography", "prints", "catering", "diary", "contact"];
+
+function pageFromPath(pathname) {
+  if (pathname.endsWith("/portfolio.html")) return "portfolio";
+  if (pathname.endsWith("/reviews.html")) return "reviews";
+  if (pathname.endsWith("/packages.html")) return "photography";
+  if (pathname.endsWith("/prints.html")) return "prints";
+  if (pathname.endsWith("/catering.html")) return "catering";
+  if (pathname.endsWith("/the-dharma-diary.html")) return "diary";
+  if (pathname.endsWith("/contact.html")) return "contact";
+  return "home";
+}
 
 const portfolioProjects = [
   {
@@ -42,7 +56,7 @@ const services = [
   },
 ];
 
-function ArrowIcon({ diagonal = false }) {
+export function ArrowIcon({ diagonal = false }) {
   return (
     <svg
       aria-hidden="true"
@@ -74,8 +88,80 @@ function SplashScreen() {
   );
 }
 
-function Header({ portfolioPage = false, packagesPage = false }) {
+function PageTransition() {
+  const [phase, setPhase] = useState(() => {
+    try {
+      return window.sessionStorage.getItem(PAGE_TRANSITION_KEY) ? "entering" : "idle";
+    } catch {
+      return "idle";
+    }
+  });
+  const [direction, setDirection] = useState(() => {
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem(PAGE_TRANSITION_KEY) || "null");
+      return saved?.direction === "left" ? "left" : "right";
+    } catch {
+      return "right";
+    }
+  });
+  const leaving = useRef(false);
+
+  useLayoutEffect(() => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const duration = reducedMotion ? 0 : PAGE_TRANSITION_MS;
+    // Keep the incoming page covered while React mounts, preventing a white flash between documents.
+    window.__parivaarTransitionStyle?.remove();
+    delete window.__parivaarTransitionStyle;
+    let enterTimer;
+    if (phase === "entering") {
+      try { window.sessionStorage.removeItem(PAGE_TRANSITION_KEY); } catch { /* Storage can be unavailable in private browsing. */ }
+      enterTimer = window.setTimeout(() => setPhase("idle"), duration);
+    }
+
+    const handleNavigation = (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || leaving.current) return;
+      const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!anchor || anchor.hasAttribute("download") || anchor.target === "_blank") return;
+      // Logo clicks return through the site's landing screen without the page slide.
+      if (anchor.classList.contains("brand")) return;
+
+      const destination = new URL(anchor.href, window.location.href);
+      if (destination.origin !== window.location.origin || (destination.pathname === window.location.pathname && destination.search === window.location.search)) return;
+      event.preventDefault();
+      leaving.current = true;
+      if (!duration) {
+        window.location.assign(destination.href);
+        return;
+      }
+      const currentIndex = PAGE_ORDER.indexOf(pageFromPath(window.location.pathname));
+      const destinationIndex = PAGE_ORDER.indexOf(pageFromPath(destination.pathname));
+      const nextDirection = destinationIndex >= currentIndex ? "right" : "left";
+      setDirection(nextDirection);
+      try { window.sessionStorage.setItem(PAGE_TRANSITION_KEY, JSON.stringify({ direction: nextDirection })); } catch { /* Continue navigation without the enter animation. */ }
+      setPhase("leaving");
+      window.setTimeout(() => window.location.assign(destination.href), duration);
+    };
+
+    document.addEventListener("click", handleNavigation);
+    return () => {
+      window.clearTimeout(enterTimer);
+      document.removeEventListener("click", handleNavigation);
+    };
+  }, []);
+
+  return (
+    <div
+      className={`page-transition-curtain${phase === "idle" ? "" : ` is-${phase}`} is-${direction}`}
+      aria-hidden="true"
+    >
+      <img className="page-transition-curtain__logo" src={`${BASE_URL}images/ParivaarLogo-transparent.png`} alt="" />
+    </div>
+  );
+}
+
+function Header({ page = "home" }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [portalNoticeOpen, setPortalNoticeOpen] = useState(false);
 
   const closeMenu = () => setMenuOpen(false);
 
@@ -96,8 +182,41 @@ function Header({ portfolioPage = false, packagesPage = false }) {
     };
   }, [menuOpen]);
 
+  useEffect(() => {
+    if (!portalNoticeOpen) return undefined;
+    const handlePortalKey = (event) => {
+      if (event.key === "Escape") setPortalNoticeOpen(false);
+    };
+    document.addEventListener("keydown", handlePortalKey);
+    return () => document.removeEventListener("keydown", handlePortalKey);
+  }, [portalNoticeOpen]);
+
+  const pageLinks = [
+    { id: "home", label: "Home", href: page === "home" ? "#home" : `${BASE_URL}#home` },
+    { id: "portfolio", label: "Portfolio", file: "portfolio.html", anchor: "portfolio" },
+    { id: "reviews", label: "Reviews", file: "reviews.html", anchor: "reviews" },
+    { id: "photography", label: "Photography", file: "packages.html", anchor: "packages" },
+    { id: "prints", label: "Prints", file: "prints.html", anchor: "prints" },
+    { id: "catering", label: "Catering", file: "catering.html", anchor: "catering" },
+    { id: "diary", label: "The Dharma Diary", file: "the-dharma-diary.html", anchor: "diary" },
+    { id: "contact", label: "Contact", file: "contact.html", anchor: "contact" },
+  ];
+  const contactHref = page === "contact" ? "#contact" : `${BASE_URL}contact.html`;
+
   return (
-    <header className="site-header" id="site-top">
+    <>
+      <PageTransition />
+      {portalNoticeOpen && (
+        <div className="portal-notice-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setPortalNoticeOpen(false)}>
+          <section className="portal-notice" role="dialog" aria-modal="true" aria-labelledby="portal-notice-title">
+            <p className="eyebrow">PARIVAAR CLOUD</p>
+            <h2 id="portal-notice-title">Admin portal coming soon</h2>
+            <p>The connection to the Parivaar Cloud server will be added here.</p>
+            <button className="button" type="button" autoFocus onClick={() => setPortalNoticeOpen(false)}>Close</button>
+          </section>
+        </div>
+      )}
+      <header className="site-header" id="site-top">
       <div className="header-inner">
         <Brand />
         <button
@@ -121,18 +240,16 @@ function Header({ portfolioPage = false, packagesPage = false }) {
             if (event.target === event.currentTarget) closeMenu();
           }}
         >
-          <a href={portfolioPage || packagesPage ? `${BASE_URL}#home` : "#home"} onClick={closeMenu}>Home</a>
-          <a href={portfolioPage ? "#portfolio" : `${BASE_URL}portfolio.html`} onClick={closeMenu}>Portfolio</a>
-          <a href={packagesPage ? "#packages" : `${BASE_URL}packages.html`} onClick={closeMenu}>Packages</a>
-          <a href={portfolioPage || packagesPage ? `${BASE_URL}#about` : "#about"} onClick={closeMenu}>About</a>
-          <a href={portfolioPage || packagesPage ? `${BASE_URL}#services` : "#services"} onClick={closeMenu}>Services</a>
-          <a href={portfolioPage || packagesPage ? `${BASE_URL}#contact` : "#contact"} onClick={closeMenu}>Contact</a>
+          {pageLinks.map((item) => <a href={item.id === "home" ? item.href : `${BASE_URL}${item.file}${page === item.id ? `#${item.anchor}` : ""}`} onClick={closeMenu} key={item.id}>{item.label}</a>)}
+          <a className="button button--small main-nav__enquire" href={contactHref} onClick={closeMenu}>Enquire now <ArrowIcon diagonal /></a>
         </nav>
-        <a className="button button--small header-cta" href={portfolioPage || packagesPage ? `${BASE_URL}#contact` : "#contact"}>
+        <a className="button button--small header-cta" href={contactHref}>
           Enquire now <ArrowIcon diagonal />
         </a>
+        <button className="button button--small header-portal" type="button" onClick={() => setPortalNoticeOpen(true)}>Admin Portal</button>
       </div>
-    </header>
+      </header>
+    </>
   );
 }
 
@@ -241,7 +358,7 @@ function Hero() {
         <p className="hero__intro">
           From the first ceremony to the final dance, we preserve the colour, warmth and togetherness of your story.
         </p>
-        <a className="button" href="#contact">
+        <a className="button" href={`${BASE_URL}contact.html`}>
           Plan your celebration <ArrowIcon />
         </a>
         <span className="hero__note">Rooted in tradition. Yours in every frame.</span>
@@ -377,7 +494,7 @@ function Services() {
               <p className="service-item__detail"><strong>A good fit:</strong> {service.audience}</p>
               <p className="service-item__detail"><strong>Planning:</strong> {service.planning}</p>
             </div>
-            <a className="service-item__link" href="#contact" aria-label={`Enquire about ${service.title}`}>
+            <a className="service-item__link" href={`${BASE_URL}contact.html`} aria-label={`Enquire about ${service.title}`}>
               <ArrowIcon diagonal />
             </a>
           </article>
@@ -441,6 +558,7 @@ function KindWords() {
           but how its blessings felt to carry.”
         </blockquote>
         <p className="kind-words__client">Parivaar Photography <span>Honest stories, thoughtfully told</span></p>
+        <a className="kind-words__reviews-link" href={`${BASE_URL}reviews.html`}>Read our Google reviews <ArrowIcon diagonal /></a>
       </div>
     </section>
   );
@@ -508,6 +626,9 @@ function ContactForm() {
             <option>Event photography</option>
             <option>Event videography</option>
             <option>Photography and videography</option>
+            <option>Prints</option>
+            <option>Catering</option>
+            <option>The Dharma Diary</option>
             <option>Something else — please ask</option>
           </select>
         </label>
@@ -546,7 +667,7 @@ function ContactForm() {
   );
 }
 
-function Contact() {
+export function Contact() {
   return (
     <section className="contact section-space" id="contact" aria-labelledby="contact-title">
       <div className="contact__inner section-wrap">
@@ -573,10 +694,12 @@ function Contact() {
           <div className="contact__social">
             <p>A message can also be sent on Facebook or Instagram.</p>
             <a className="contact__instagram" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
-              Instagram <ArrowIcon diagonal />
+              <svg className="contact__social-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" stroke="currentColor" strokeWidth="1.7" /><circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.7" /><circle cx="17.7" cy="6.5" r="1.1" fill="currentColor" /></svg>
+              <span>Instagram</span><ArrowIcon diagonal />
             </a>
             <a className="contact__instagram" href={FACEBOOK_URL} target="_blank" rel="noreferrer">
-              Facebook <ArrowIcon diagonal />
+              <svg className="contact__social-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-8h2.7l.4-3h-3.1V8c0-.9.3-1.5 1.6-1.5h1.6V3.8c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V10H7v3h3v8h3.5z" /></svg>
+              <span>Facebook</span><ArrowIcon diagonal />
             </a>
           </div>
           <a className="contact__whatsapp" href={WHATSAPP_LINK} target="_blank" rel="noreferrer">
@@ -684,7 +807,14 @@ export function useScrollReveal() {
 }
 
 export default function App() {
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(() => {
+    try {
+      // A slide into Home should not also replay the landing screen.
+      return !window.sessionStorage.getItem(PAGE_TRANSITION_KEY);
+    } catch {
+      return true;
+    }
+  });
 
   useScrollReveal();
 
@@ -708,7 +838,6 @@ export default function App() {
         <Header />
         <main id="main-content">
           <Hero />
-          <About />
           <KindWords />
           <section className="portfolio-invite section-space" aria-labelledby="portfolio-invite-title">
             <div className="portfolio-invite__inner section-wrap">
@@ -719,10 +848,8 @@ export default function App() {
               </a>
             </div>
           </section>
-          <Services />
           <Process />
           <Instagram />
-          <Contact />
         </main>
         <Footer />
       </div>

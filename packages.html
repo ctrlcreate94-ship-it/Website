@@ -6,15 +6,15 @@
     <meta name="theme-color" content="#173b32" />
     <meta
       name="description"
-      content="Explore Parivaar Photography's event, wedding, hourly and trousseau packages, plus event design and catering."
+      content="Explore Parivaar Photography's event, wedding, hourly and trousseau photography packages."
     />
-    <meta property="og:title" content="Packages — Parivaar Photography" />
+    <meta property="og:title" content="Photography — Parivaar Photography" />
     <meta
       property="og:description"
-      content="Photography, videography, event design, catering and trousseau packages for your celebration."
+      content="Photography and videography packages for your celebration."
     />
     <meta property="og:type" content="website" />
-    <title>Packages — Parivaar Photography</title>
+    <title>Photography — Parivaar Photography</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -24,6 +24,16 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      try {
+        if (sessionStorage.getItem("parivaar-page-transition")) {
+          const style = document.createElement("style");
+          style.textContent = "html,body,#root{background:#173b32!important}#root{visibility:hidden}";
+          document.head.append(style);
+          window.__parivaarTransitionStyle = style;
+        }
+      } catch {}
+    </script>
     <script type="module" src="/src/packages.jsx"></script>
   </body>
 </html>

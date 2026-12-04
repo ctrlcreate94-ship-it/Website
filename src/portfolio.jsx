@@ -10,7 +10,7 @@ function PortfolioPage() {
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <Header portfolioPage />
+      <Header page="portfolio" />
       <main id="main-content">
         <section className="hero portfolio-page-hero section-wrap" aria-labelledby="portfolio-page-title">
           <div className="hero__copy">

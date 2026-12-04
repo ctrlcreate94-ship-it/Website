@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#304638" />
+    <meta name="description" content="The Dharma Diary: stories about tradition, family connections and meaningful celebrations from Parivaar Photography." />
+    <meta property="og:title" content="The Dharma Diary — Parivaar Photography" />
+    <meta property="og:description" content="A journal for stories, traditions and the moments that give a celebration its meaning." />
+    <meta property="og:type" content="website" />
+    <title>The Dharma Diary — Parivaar Photography</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body data-site-page="diary">
+    <div id="root"></div>
+    <script>
+      try {
+        if (sessionStorage.getItem("parivaar-page-transition")) {
+          const style = document.createElement("style");
+          style.textContent = "html,body,#root{background:#173b32!important}#root{visibility:hidden}";
+          document.head.append(style);
+          window.__parivaarTransitionStyle = style;
+        }
+      } catch {}
+    </script>
+    <script type="module" src="/src/site-pages.jsx"></script>
+  </body>
+</html>

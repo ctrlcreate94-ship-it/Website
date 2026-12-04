@@ -22,7 +22,12 @@ export default defineConfig(({ mode }) => {
         input: {
           main: resolve(root, "index.html"),
           portfolio: resolve(root, "portfolio.html"),
+          reviews: resolve(root, "reviews.html"),
           packages: resolve(root, "packages.html"),
+          contact: resolve(root, "contact.html"),
+          prints: resolve(root, "prints.html"),
+          catering: resolve(root, "catering.html"),
+          diary: resolve(root, "the-dharma-diary.html"),
           admin: resolve(root, "admin.html"),
         },
       },

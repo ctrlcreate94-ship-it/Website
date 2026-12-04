@@ -55,7 +55,7 @@ const packages = [
   {
     image: `${BASE_URL}images/Packages/Package2.jpeg`,
     alt: "Parivaar Events flyer describing photography, event design and catering.",
-    category: "Events + custom services",
+    category: "Event extras and coverage",
     title: "Parivaar Events",
     coverage: "Tailored to your event",
     description: "Photography and videography, event design and catering for weddings, functions and more.",
@@ -144,14 +144,14 @@ function PackagesPage() {
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <Header packagesPage />
+      <Header page="photography" />
       <main id="main-content">
         <section className="packages-page-intro section-wrap" id="packages" aria-labelledby="packages-title">
-          <p className="eyebrow"><span className="eyebrow__line" /> Packages &amp; services</p>
-          <h1 id="packages-title">Made for your<br /><em>kind of celebration.</em></h1>
+          <p className="eyebrow"><span className="eyebrow__line" /> Photography</p>
+          <h1 id="packages-title">Photography for<br /><em>your celebration.</em></h1>
           <p>Explore our photography, videography, event design, catering and trousseau options. Get in touch to check availability or tailor a package to your plans.</p>
         </section>
-        <section className="packages-list section-wrap" aria-label="Packages and services">
+        <section className="packages-list section-wrap" aria-label="Photography packages">
           {packages.map((item, index) => <PackageCard item={item} index={index} key={item.title} />)}
         </section>
         <section className="packages-contact section-space" aria-labelledby="packages-contact-title">
@@ -159,7 +159,7 @@ function PackagesPage() {
             <p className="eyebrow"><span className="eyebrow__line" /> Let’s plan together</p>
             <h2 id="packages-contact-title">Have something different<br /><em>in mind?</em></h2>
             <p>Contact us about custom coverage, dates and package details.</p>
-            <a className="button" href={`${BASE_URL}#contact`}>Make an enquiry</a>
+            <a className="button" href={`${BASE_URL}contact.html`}>Make an enquiry</a>
           </div>
         </section>
       </main>
