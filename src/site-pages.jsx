@@ -171,8 +171,8 @@ const pages = {
   diary: {
     page: "diary",
     eyebrow: "THE DHARMA DIARY",
-    title: "Stories with meaning.",
-    intro: "A journal for the traditions, family connections and moments that give a celebration its meaning.",
+    title: "A diary for the year ahead.",
+    intro: "Keep plans, intentions and important dates together, with space for monthly notes and weekly meal planning.",
     image: "images/dhramadiary/dharma-diary-animation.jpg",
     imageAlt: "Illustrations of a palace garden and a peacock among flowers.",
     diaryPages: [
@@ -220,11 +220,11 @@ function EditorialPage({ page }) {
         {content.comingSoon ? (
           <section className="diary-coming-soon section-wrap" aria-labelledby="diary-coming-title">
             <p className="eyebrow"><span className="eyebrow__line" /> A NEW CHAPTER</p>
-            <h2 id="diary-coming-title">A story to read.<br /><em>A keepsake to treasure.</em></h2>
-            <p>Ask us about The Dharma Diary or send an order request. We’ll reply with availability and the next steps.</p>
+            <h2 id="diary-coming-title">Pages for your plans.<br /><em>Room for your ideas.</em></h2>
+            <p>Use it for your calendar, meal plans, notes and intentions. Enquire or order below, and we’ll email you with the price and delivery or collection details.</p>
             <section className="diary-preview" aria-labelledby="diary-preview-title">
               <p className="eyebrow"><span className="eyebrow__line" /> INSIDE THE DIARY</p>
-              <h3 id="diary-preview-title">A little look inside</h3>
+              <h3 id="diary-preview-title">Pages for plans, notes and intentions</h3>
               <div className="diary-preview-grid">
                 {content.diaryPages.map((item) => (
                   <figure className="diary-preview-card" key={item.title}>
