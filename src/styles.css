@@ -2994,7 +2994,8 @@ h2 em {
   position: absolute;
   z-index: 3;
   bottom: 9%;
-  left: 6%;
+  left: clamp(64px, 8vw, 128px);
+  width: min(720px, calc(100% - 64px));
   max-width: 720px;
   padding: 0;
   color: #fff;
@@ -3068,7 +3069,7 @@ h2 em {
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  object-position: center 38%;
+  object-position: center 8%;
 }
 
 .about {
@@ -3722,8 +3723,8 @@ body {
   height: auto;
   align-content: normal;
   align-items: center;
-  gap: clamp(17px, 2.5vw, 36px);
-  margin: 0 28px 0 auto;
+  gap: clamp(12px, 1.1vw, 18px);
+  margin: 0 16px 0 auto;
   padding: 0;
   border: 0;
   background: transparent;
@@ -4276,9 +4277,12 @@ h2 em,
   place-items: center;
   border: 1px solid #d7bd77;
   border-radius: 50%;
+  padding: 0;
   color: #fffaf0;
   background: #76509a;
   box-shadow: 0 6px 20px rgba(23, 35, 29, 0.24);
+  appearance: none;
+  cursor: pointer;
   transition: color 180ms ease, background 180ms ease, transform 180ms ease;
 }
 
@@ -4293,12 +4297,17 @@ h2 em,
   transform: translateY(-3px);
 }
 
+.back-to-top:focus-visible {
+  outline: 3px solid #d7bd77;
+  outline-offset: 3px;
+}
+
 @media (max-width: 760px) {
   .back-to-top {
-    right: 16px;
-    bottom: 16px;
-    width: 42px;
-    height: 42px;
+    right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    width: 48px;
+    height: 48px;
   }
 }
 
@@ -4744,6 +4753,10 @@ h2 em,
     max-height: none;
     object-fit: cover;
   }
+
+  .hero__visual .hero__image {
+    object-position: center 8%;
+  }
 }
 
 /* Keep the standalone portfolio hero in step with the home page. */
@@ -4840,8 +4853,8 @@ body { background-color: #fff; }
   .main-nav {
     flex: 1 1 auto;
     justify-content: center;
-    gap: clamp(12px, 1.55vw, 25px);
-    margin: 0 clamp(12px, 1.7vw, 26px);
+    gap: clamp(8px, 1.1vw, 16px);
+    margin: 0 clamp(8px, 1vw, 14px);
   }
 }
 

@@ -341,10 +341,10 @@ function PortfolioCard({ item, index }) {
 }
 
 function Hero() {
-  const heroImage = `${BASE_URL}images/hero-indian-wedding-pexels-18361996.jpg`;
+  const heroImage = `${BASE_URL}images/ImagesToUse/IMG4.jpeg`;
   const heroItem = {
     label: "Newlyweds in traditional Indian attire",
-    alt: "Newlyweds in traditional Indian attire beneath a decorated pavilion at night.",
+    alt: "Newlyweds in traditional Indian attire sharing a joyful moment outdoors beneath leafy trees.",
     image: heroImage,
     tone: "olive",
     shape: "arch",
@@ -727,11 +727,19 @@ function Footer() {
         </nav>
         <p className="site-footer__copyright">© {new Date().getFullYear()} Parivaar Photography</p>
       </div>
-      <a className="back-to-top" href="#site-top" aria-label="Back to top">
+      <button
+        className="back-to-top"
+        type="button"
+        aria-label="Back to top"
+        onClick={() => window.scrollTo({
+          top: 0,
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        })}
+      >
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
           <path d="M12 19V5m-6 6 6-6 6 6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-      </a>
+      </button>
     </footer>
   );
 }
