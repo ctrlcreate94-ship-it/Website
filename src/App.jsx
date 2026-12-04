@@ -719,11 +719,11 @@ function Footer() {
         <Brand footer />
         <p className="site-footer__tagline">Tradition. Family. Forever.</p>
         <nav className="footer-links" aria-label="Footer links">
-          <a href={PHONE_LINK} aria-label={`Call Parivaar Photography at ${PHONE_NUMBER}`}>Call {PHONE_NUMBER}</a>
-          <a href={EMAIL_LINK}>Email</a>
-          <a href={WHATSAPP_LINK} target="_blank" rel="noreferrer">WhatsApp <ArrowIcon diagonal /></a>
-          <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Instagram <ArrowIcon diagonal /></a>
-          <a href={FACEBOOK_URL} target="_blank" rel="noreferrer">Facebook <ArrowIcon diagonal /></a>
+          <a className="footer-link--contact" href={PHONE_LINK} aria-label={`Call Parivaar Photography at ${PHONE_NUMBER}`}>Call {PHONE_NUMBER}</a>
+          <a className="footer-link--contact" href={EMAIL_LINK}>Email</a>
+          <a className="footer-link--social" href={WHATSAPP_LINK} target="_blank" rel="noreferrer">WhatsApp <ArrowIcon diagonal /></a>
+          <a className="footer-link--social" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Instagram <ArrowIcon diagonal /></a>
+          <a className="footer-link--social" href={FACEBOOK_URL} target="_blank" rel="noreferrer">Facebook <ArrowIcon diagonal /></a>
         </nav>
         <p className="site-footer__copyright">© {new Date().getFullYear()} Parivaar Photography</p>
       </div>
