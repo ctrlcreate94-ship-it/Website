@@ -692,7 +692,7 @@ export function Contact() {
             <p>Available across South Africa, with travel arrangements available by request.</p>
           </div>
           <div className="contact__social">
-            <p>A message can also be sent on Facebook or Instagram.</p>
+            <p>A message can also be sent on WhatsApp, Facebook or Instagram.</p>
             <a className="contact__instagram" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
               <svg className="contact__social-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" stroke="currentColor" strokeWidth="1.7" /><circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.7" /><circle cx="17.7" cy="6.5" r="1.1" fill="currentColor" /></svg>
               <span>Instagram</span><ArrowIcon diagonal />
@@ -701,10 +701,14 @@ export function Contact() {
               <svg className="contact__social-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-8h2.7l.4-3h-3.1V8c0-.9.3-1.5 1.6-1.5h1.6V3.8c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V10H7v3h3v8h3.5z" /></svg>
               <span>Facebook</span><ArrowIcon diagonal />
             </a>
+            <a className="contact__whatsapp" href={WHATSAPP_LINK} target="_blank" rel="noreferrer">
+              <svg className="contact__social-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M20.4 11.7a8.4 8.4 0 0 1-12.5 7.4L3 20.4l1.3-4.8a8.4 8.4 0 1 1 16.1-3.9Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+                <path d="M8.2 7.9c.3-.5.6-.5.9-.5h.5c.2 0 .4.1.5.4l.8 1.8c.1.2.1.4 0 .6l-.6.8c-.2.2-.2.4 0 .6.5.9 1.2 1.6 2.1 2.1.2.1.4.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.7.8c.3.1.4.3.4.5 0 .3-.2 1.2-.8 1.7-.6.5-1.4.8-2.3.6-1-.2-2.2-.7-3.5-1.8-1.1-.9-1.9-2-2.3-3.1-.4-1.1 0-2.2.6-2.9Z" fill="currentColor" />
+              </svg>
+              WhatsApp us <ArrowIcon diagonal />
+            </a>
           </div>
-          <a className="contact__whatsapp" href={WHATSAPP_LINK} target="_blank" rel="noreferrer">
-            WhatsApp us <span>Start a conversation</span> <ArrowIcon diagonal />
-          </a>
         </div>
         <ContactForm />
       </div>

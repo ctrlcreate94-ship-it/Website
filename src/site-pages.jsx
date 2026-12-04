@@ -170,8 +170,8 @@ const pages = {
     eyebrow: "THE DHARMA DIARY",
     title: "Stories with meaning.",
     intro: "A journal for the traditions, family connections and moments that give a celebration its meaning.",
-    image: "images/about-wedding-hands.jpg",
-    imageAlt: "Hands joined during a wedding ceremony",
+    image: "images/dhramadiary/dharma-diary-animation.jpg",
+    imageAlt: "Illustrations of a palace garden and a peacock among flowers.",
     comingSoon: true,
   },
 };

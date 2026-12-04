@@ -5037,3 +5037,106 @@ body { background-color: #fff; }
     text-align: center;
   }
 }
+
+/* Improve readability of the Dharma Diary enquiry and order form. */
+.diary-order-form {
+  color: #173b3b;
+  border-color: #a9cbca;
+  border-top: 4px solid #117b83;
+  background: #f3faf8;
+  box-shadow: 12px 12px 0 rgba(17, 123, 131, .12);
+  color-scheme: light;
+}
+
+.diary-order-form .contact-form__heading {
+  border-bottom-color: #b8d3d0;
+}
+
+.diary-order-form .contact-form__heading span {
+  color: #126b74;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.diary-order-form .contact-form__heading p {
+  color: #466966;
+  font-size: 12px;
+}
+
+.diary-order-form .form-field > span {
+  color: #174b48;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.diary-order-form .form-field small {
+  color: #4e6d6a;
+  font-size: 11px;
+}
+
+.diary-order-form .form-field input,
+.diary-order-form .form-field select,
+.diary-order-form .form-field textarea {
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid #a8c5c2;
+  border-radius: 6px;
+  color: #173b3b;
+  background: #fff;
+  font-size: 15px;
+}
+
+.diary-order-form .form-field textarea {
+  min-height: 120px;
+}
+
+.diary-order-form .form-field input::placeholder,
+.diary-order-form .form-field textarea::placeholder {
+  color: #557573;
+  opacity: 1;
+}
+
+.diary-order-form .form-field > span i {
+  color: #a77a25;
+}
+
+.diary-order-form .form-field input:focus,
+.diary-order-form .form-field select:focus,
+.diary-order-form .form-field textarea:focus {
+  border-color: #0f7b83;
+  outline: 3px solid rgba(15, 123, 131, .2);
+  outline-offset: 1px;
+}
+
+.diary-order-form .contact-form__footer p {
+  color: #466966;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .diary-order-form .form-field input,
+  .diary-order-form .form-field select,
+  .diary-order-form .form-field textarea {
+    font-size: 16px;
+  }
+}
+
+.contact__social .contact__instagram,
+.contact__whatsapp {
+  transition: color 180ms ease;
+}
+
+.contact__social .contact__instagram:hover,
+.contact__whatsapp:hover,
+.contact__whatsapp:hover span {
+  color: var(--purple);
+}
+
+.contact__social {
+  gap: 12px;
+}
+
+.contact__social .contact__instagram,
+.contact__social .contact__whatsapp {
+  margin-top: 0;
+}
