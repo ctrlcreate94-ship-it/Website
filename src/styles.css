@@ -3056,6 +3056,21 @@ h2 em {
   font-weight: 600;
 }
 
+.diary-cover-card {
+  position: relative;
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+.diary-cover-card:hover {
+  z-index: 1;
+  transform: scale(1.035);
+  box-shadow: 0 18px 38px rgba(27, 72, 68, .16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diary-cover-card { transition: none; }
+}
+
 .diary-order-form {
   max-width: 760px;
   margin: 42px auto 0;
