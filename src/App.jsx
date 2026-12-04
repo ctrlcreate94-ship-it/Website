@@ -104,6 +104,14 @@ function PageTransition() {
       return "right";
     }
   });
+  const [useDiaryArtwork, setUseDiaryArtwork] = useState(() => {
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem(PAGE_TRANSITION_KEY) || "null");
+      return saved?.artwork === true;
+    } catch {
+      return false;
+    }
+  });
   const leaving = useRef(false);
 
   useLayoutEffect(() => {
@@ -136,8 +144,10 @@ function PageTransition() {
       const currentIndex = PAGE_ORDER.indexOf(pageFromPath(window.location.pathname));
       const destinationIndex = PAGE_ORDER.indexOf(pageFromPath(destination.pathname));
       const nextDirection = destinationIndex >= currentIndex ? "right" : "left";
+      const nextUsesDiaryArtwork = currentIndex === PAGE_ORDER.indexOf("diary") || destinationIndex === PAGE_ORDER.indexOf("diary");
       setDirection(nextDirection);
-      try { window.sessionStorage.setItem(PAGE_TRANSITION_KEY, JSON.stringify({ direction: nextDirection })); } catch { /* Continue navigation without the enter animation. */ }
+      setUseDiaryArtwork(nextUsesDiaryArtwork);
+      try { window.sessionStorage.setItem(PAGE_TRANSITION_KEY, JSON.stringify({ direction: nextDirection, artwork: nextUsesDiaryArtwork })); } catch { /* Continue navigation without the enter animation. */ }
       setPhase("leaving");
       window.setTimeout(() => window.location.assign(destination.href), duration);
     };
@@ -154,7 +164,11 @@ function PageTransition() {
       className={`page-transition-curtain${phase === "idle" ? "" : ` is-${phase}`} is-${direction}`}
       aria-hidden="true"
     >
-      <img className="page-transition-curtain__logo" src={`${BASE_URL}images/ParivaarLogo-transparent.png`} alt="" />
+      <img
+        className={`page-transition-curtain__visual${useDiaryArtwork ? " page-transition-curtain__visual--diary" : " page-transition-curtain__visual--logo"}`}
+        src={useDiaryArtwork ? `${BASE_URL}images/dhramadiary/dharma-diary-animation.jpg` : `${BASE_URL}images/ParivaarLogo-transparent.png`}
+        alt=""
+      />
     </div>
   );
 }
