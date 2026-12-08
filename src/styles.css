@@ -5919,38 +5919,44 @@ body { background-color: #fff; }
 .review-success-dialog > p:not(.eyebrow) { margin: 0 auto 25px; max-width: 320px; color: var(--muted); font-size: 13px; line-height: 1.75; }
 .review-success-dialog .button { min-width: 132px; }
 
-/* Recolor the transparent logo artwork in Parivaar plum and teal on hover/focus. */
-.brand:has(> .brand__logo) {
+/* Recolor the transparent logo artwork in the website palette on hover/focus. */
+.brand--tinted {
   position: relative;
+  isolation: isolate;
 }
 
-.brand:has(> .brand__logo)::after {
+.brand--tinted::after {
   position: absolute;
+  z-index: 2;
   inset: 0;
   background: linear-gradient(115deg, #47203d 0%, #0b4c62 48%, #165c5e 100%);
   content: "";
   opacity: 0;
   pointer-events: none;
   transition: opacity 220ms ease;
-  -webkit-mask: url("/images/ParivaarLogo-transparent.png") center / contain no-repeat;
-  mask: url("/images/ParivaarLogo-transparent.png") center / contain no-repeat;
+  -webkit-mask: var(--brand-mask-image) center / contain no-repeat;
+  mask: var(--brand-mask-image) center / contain no-repeat;
 }
 
-.brand:hover > .brand__logo,
-.brand:focus-visible > .brand__logo {
-  opacity: 0;
+.brand--tinted > .brand__logo {
+  position: relative;
+  z-index: 1;
+  transition: filter 220ms ease;
 }
 
-.brand:hover::after,
-.brand:focus-visible::after {
-  opacity: 1;
+.brand--tinted:hover > .brand__logo,
+.brand--tinted:focus-visible > .brand__logo {
+  filter: drop-shadow(0 1px 7px rgba(11, 76, 98, 0.28));
 }
 
-.brand__logo { transition: opacity 220ms ease; }
+.brand--tinted:hover::after,
+.brand--tinted:focus-visible::after {
+  opacity: 0.46;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .brand__logo,
-  .brand:has(> .brand__logo)::after { transition: none; }
+  .brand--tinted > .brand__logo,
+  .brand--tinted::after { transition: none; }
 }
 
 @keyframes review-success-fade-in { from { opacity: 0; } to { opacity: 1; } }

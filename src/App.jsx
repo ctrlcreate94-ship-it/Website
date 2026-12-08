@@ -71,7 +71,12 @@ export function ArrowIcon({ diagonal = false }) {
 
 function Brand({ footer = false }) {
   return (
-    <a className={`brand${footer ? " brand--footer" : ""}`} href={BASE_URL} aria-label="Parivaar Photography, home">
+    <a
+      className={`brand brand--tinted${footer ? " brand--footer" : ""}`}
+      href={BASE_URL}
+      aria-label="Parivaar Photography, home"
+      style={{ "--brand-mask-image": `url("${BASE_URL}images/ParivaarLogo-transparent.png")` }}
+    >
       <img className="brand__logo" src={`${BASE_URL}images/ParivaarLogo-transparent.png`} alt="" fetchpriority="high" />
     </a>
   );
