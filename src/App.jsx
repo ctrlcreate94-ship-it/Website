@@ -533,17 +533,19 @@ function Process() {
   );
 }
 
-function Instagram() {
+function InspirationSection() {
   return (
-    <section className="instagram section-wrap section-space" aria-labelledby="instagram-title">
-      <div className="instagram__mark" aria-hidden="true">ig</div>
-      <div className="instagram__copy">
-        <p className="eyebrow"><span className="eyebrow__line" /> Follow along</p>
-        <h2 id="instagram-title">More moments,<br /><em>over on Instagram.</em></h2>
+    <section className="story-note section-space" aria-labelledby="story-note-title">
+      <div className="story-note__inner section-wrap">
+        <div className="story-note__heading">
+          <p className="eyebrow"><span className="eyebrow__line" /> The moments in between</p>
+          <h2 id="story-note-title">The best bits don’t always<br /><em>make the schedule.</em></h2>
+        </div>
+        <div className="story-note__body">
+          <p>Your mum fixing your outfit. The cousins taking over the dance floor. That deep breath before you walk in. We’ll be watching for those moments too.</p>
+          <a className="text-link" href={`${BASE_URL}contact.html`}>Tell us about your day <ArrowIcon diagonal /></a>
+        </div>
       </div>
-      <a className="button button--outline" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
-        @parivaarphotography <ArrowIcon diagonal />
-      </a>
     </section>
   );
 }
@@ -718,17 +720,14 @@ export function Contact() {
 
 function Footer() {
   return (
+    <>
+    <div className="site-footer-feather" aria-hidden="true">
+      <img src={`${BASE_URL}images/peacock-feather-corner.png`} alt="" loading="lazy" />
+    </div>
     <footer className="site-footer">
       <div className="site-footer__inner section-wrap">
         <Brand footer />
         <p className="site-footer__tagline">Tradition. Family. Forever.</p>
-        <nav className="footer-links" aria-label="Footer links">
-          <a className="footer-link--contact" href={PHONE_LINK} aria-label={`Call Parivaar Photography at ${PHONE_NUMBER}`}>Call {PHONE_NUMBER}</a>
-          <a className="footer-link--contact" href={EMAIL_LINK}>Email</a>
-          <a className="footer-link--social" href={WHATSAPP_LINK} target="_blank" rel="noreferrer">WhatsApp <ArrowIcon diagonal /></a>
-          <a className="footer-link--social" href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Instagram <ArrowIcon diagonal /></a>
-          <a className="footer-link--social" href={FACEBOOK_URL} target="_blank" rel="noreferrer">Facebook <ArrowIcon diagonal /></a>
-        </nav>
         <p className="site-footer__copyright">© {new Date().getFullYear()} Parivaar Photography</p>
       </div>
       <button
@@ -745,6 +744,7 @@ function Footer() {
         </svg>
       </button>
     </footer>
+    </>
   );
 }
 
@@ -851,17 +851,8 @@ export default function App() {
         <main id="main-content">
           <Hero />
           <KindWords />
-          <section className="portfolio-invite section-space" aria-labelledby="portfolio-invite-title">
-            <div className="portfolio-invite__inner section-wrap">
-              <p className="eyebrow"><span className="eyebrow__line" /> Selected celebrations</p>
-              <h2 id="portfolio-invite-title">A glimpse of the<br /><em>moments we keep.</em></h2>
-              <a className="button" href={`${BASE_URL}portfolio.html`}>
-                Explore the portfolio <ArrowIcon diagonal />
-              </a>
-            </div>
-          </section>
           <Process />
-          <Instagram />
+          <InspirationSection />
         </main>
         <Footer />
       </div>

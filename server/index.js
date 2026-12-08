@@ -1,6 +1,7 @@
 import "dotenv/config";
 import crypto from "node:crypto";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import express from "express";
@@ -21,11 +22,30 @@ const contentTypes = {
   ".avif": "image/avif",
 };
 const maxImageBytes = 30 * 1024 * 1024;
+const parivaarCloudApiUrl = (process.env.PARIVAAR_CLOUD_API_URL || "http://127.0.0.1:3101").replace(/\/+$/, "");
+const parivaarCloudWebUrl = process.env.PARIVAAR_CLOUD_WEB_URL || "http://127.0.0.1:5174";
 const cookieName = "parivaar_admin";
 const sessionDurationMs = 8 * 60 * 60 * 1000;
 const loginFailures = new Map();
 const contactSubmissions = new Map();
 const app = express();
+let publicCloudGalleryCache = { expiresAt: 0, galleries: [] };
+
+async function readPublicCloudGalleries() {
+  if (publicCloudGalleryCache.expiresAt > Date.now()) return publicCloudGalleryCache.galleries;
+
+  const cloudResponse = await fetch(`${parivaarCloudApiUrl}/api/public/galleries`, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!cloudResponse.ok) throw new Error(`Parivaar Cloud returned ${cloudResponse.status}.`);
+
+  const galleries = await cloudResponse.json();
+  if (!Array.isArray(galleries)) throw new Error("Parivaar Cloud returned an invalid gallery list.");
+
+  publicCloudGalleryCache = { expiresAt: Date.now() + 15000, galleries };
+  return galleries;
+}
 
 const nextcloudConfigured = Boolean(
   process.env.NEXTCLOUD_URL && process.env.NEXTCLOUD_USERNAME && process.env.NEXTCLOUD_APP_PASSWORD,
@@ -311,6 +331,43 @@ app.get("/api/portfolio", async (_request, response, next) => {
     response.json(items);
   } catch (error) {
     next(error);
+  }
+});
+
+app.get("/api/public-galleries", async (_request, response) => {
+  response.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+
+  try {
+    const galleries = await readPublicCloudGalleries();
+    response.json(galleries.map((gallery) => ({
+      ...gallery,
+      cover_url: gallery.cover_url ? `/api/public-galleries/${encodeURIComponent(gallery.slug)}/cover` : null,
+      gallery_url: new URL(`/share/${encodeURIComponent(gallery.slug)}`, parivaarCloudWebUrl).href,
+    })));
+  } catch (error) {
+    console.error("Parivaar Cloud public galleries request failed:", error.name || "error");
+    response.status(502).json({ error: "Public galleries are temporarily unavailable." });
+  }
+});
+
+app.get("/api/public-galleries/:slug/cover", async (request, response) => {
+  response.set({ "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" });
+  try {
+    const gallery = (await readPublicCloudGalleries()).find((item) => item.slug === request.params.slug);
+    if (!gallery?.cover_url) return response.sendStatus(404);
+
+    const coverUrl = new URL(gallery.cover_url, parivaarCloudApiUrl);
+    const coverResponse = await fetch(coverUrl, { signal: AbortSignal.timeout(10000) });
+    const contentType = coverResponse.headers.get("content-type") || "";
+    if (!coverResponse.ok || !contentType.startsWith("image/")) return response.sendStatus(404);
+
+    response.set("Content-Type", contentType);
+    if (coverResponse.headers.has("content-length")) response.set("Content-Length", coverResponse.headers.get("content-length"));
+    Readable.fromWeb(coverResponse.body).on("error", () => response.destroy()).pipe(response);
+  } catch (error) {
+    console.error("Parivaar Cloud cover request failed:", error.name || "error");
+    if (!response.headersSent) response.sendStatus(502);
+    else response.destroy();
   }
 });
 

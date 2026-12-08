@@ -1,7 +1,94 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Footer, Header, Portfolio, usePublishedPortfolioImages, useScrollReveal } from "./App.jsx";
+import { Footer, Header, usePublishedPortfolioImages, useScrollReveal } from "./App.jsx";
 import "./styles.css";
+
+const WEBSITE_API_URL = import.meta.env.DEV ? "/api" : (import.meta.env.VITE_CONTACT_API_URL || "https://www.parivaar.co.za/api");
+
+function usePublicCloudGalleries() {
+  const [galleries, setGalleries] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadGalleries = async () => {
+      try {
+        const response = await fetch(`${WEBSITE_API_URL.replace(/\/$/, "")}/public-galleries`, { cache: "no-store" });
+        if (!response.ok) throw new Error("Public galleries are temporarily unavailable.");
+        const result = await response.json();
+        if (!Array.isArray(result)) throw new Error("Invalid public gallery list.");
+        if (active) {
+          const apiBase = WEBSITE_API_URL.startsWith("http") ? WEBSITE_API_URL : window.location.origin;
+          setGalleries(result.map((gallery) => ({
+            ...gallery,
+            cover_url: gallery.cover_url ? new URL(gallery.cover_url, apiBase).href : null,
+          })));
+          setError(false);
+        }
+      } catch {
+        if (active) setError(true);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void loadGalleries();
+    };
+
+    void loadGalleries();
+    const refreshTimer = window.setInterval(loadGalleries, 30000);
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      active = false;
+      window.clearInterval(refreshTimer);
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, []);
+
+  return { galleries, loading, error };
+}
+
+function PublicCloudGalleries() {
+  const { galleries, loading, error } = usePublicCloudGalleries();
+
+  return (
+    <section className="cloud-galleries section-wrap section-space" aria-labelledby="cloud-galleries-title">
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow"><span className="eyebrow__line" /> Stories to share</p>
+          <h2 id="cloud-galleries-title">Client galleries</h2>
+        </div>
+        <p className="section-heading__aside">Explore the celebrations and people whose galleries have been shared publicly.</p>
+      </div>
+
+      {loading ? <p className="cloud-galleries__message" role="status">Loading public galleries…</p> : null}
+      {!loading && error ? <p className="cloud-galleries__message" role="status">Public galleries are temporarily unavailable. Please try again shortly.</p> : null}
+      {!loading && !error && galleries.length === 0 ? <p className="cloud-galleries__message">There are no public galleries to show yet.</p> : null}
+
+      {!loading && !error && galleries.length > 0 ? (
+        <div className="cloud-gallery-grid">
+          {galleries.map((gallery) => (
+            <a className="cloud-gallery-card" href={gallery.gallery_url} target="_blank" rel="noreferrer" key={gallery.slug}>
+              <div className="cloud-gallery-card__cover">
+                {gallery.cover_url ? <img src={gallery.cover_url} alt="" loading="lazy" decoding="async" /> : <span>Parivaar Photography</span>}
+                <span className="cloud-gallery-card__open">View gallery <span aria-hidden="true">↗</span></span>
+              </div>
+              <div className="cloud-gallery-card__details">
+                <span className="cloud-gallery-card__eyebrow">Public gallery</span>
+                <h3>{gallery.title}</h3>
+                <p>{gallery.event_date ? new Date(`${gallery.event_date}T00:00:00`).toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" }) : gallery.description || "A story shared by Parivaar Photography."}</p>
+              </div>
+            </a>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
 
 function PortfolioPage() {
   const publishedImages = usePublishedPortfolioImages();
@@ -34,12 +121,12 @@ function PortfolioPage() {
                 fetchPriority="high"
               />
             ) : (
-              <div className="photo-placeholder photo-placeholder--olive photo-placeholder--hero portfolio-hero-empty" role="img" aria-label="Public portfolio photographs will appear here when uploaded to the server">
+              <div className="photo-placeholder photo-placeholder--olive photo-placeholder--hero portfolio-hero-empty" role="img" aria-label="Celebration photographs are being prepared">
                 <span className="photo-placeholder__sun" aria-hidden="true" />
                 <span className="photo-placeholder__landscape" aria-hidden="true" />
                 <span className="photo-placeholder__caption">
                   <span className="photo-placeholder__caption-title">Your stories</span>
-                  <span className="photo-placeholder__caption-note">Public portfolio images appear here</span>
+                  <span className="photo-placeholder__caption-note">Celebration photographs are being prepared</span>
                 </span>
               </div>
             )}
@@ -50,7 +137,7 @@ function PortfolioPage() {
             <span>Scroll to explore</span><span className="hero__scroll-line" aria-hidden="true" />
           </a>
         </section>
-        <Portfolio images={publishedImages} />
+        <PublicCloudGalleries />
       </main>
       <Footer />
     </>

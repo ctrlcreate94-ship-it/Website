@@ -2,7 +2,7 @@
 
 ## GitHub Pages
 
-The `main` branch deploys the static website to `https://ctrlcreate94-ship-it.github.io/Website/` using GitHub Actions. The Pages build omits `admin.html` because the admin interface requires the Node API and Nextcloud credentials. The portfolio loads only public images from the Node API; set the GitHub Actions variable `VITE_CONTACT_API_URL` to the public API base URL ending in `/api`.
+The `main` branch deploys the static website to `https://ctrlcreate94-ship-it.github.io/Website/` using GitHub Actions. The Pages build omits `admin.html` because the admin interface requires the Node API and Nextcloud credentials. The Portfolio page loads published images and public Parivaar Cloud galleries through the Node API; set the GitHub Actions variable `VITE_CONTACT_API_URL` to the public API base URL ending in `/api`.
 
 ## Portfolio admin
 
@@ -15,6 +15,7 @@ The admin page browses images in a configured Nextcloud folder and copies select
 3. Set `NEXTCLOUD_SOURCE_PATH` to the folder as it appears inside that account, for example `/Photos/Website`. Set a unique `ADMIN_USERNAME` and strong `ADMIN_PASSWORD`. Generate `SESSION_SECRET` with `openssl rand -hex 32`.
 4. Set `PUBLISHED_DIR` and `PORTFOLIO_FILE` to persistent locations writable by the Node service. Back up these files; they contain public photos and optional display metadata.
 5. Start the API with `npm run start:api`. It binds only to `127.0.0.1:3001`. Serve the static `dist` output using the existing web server and proxy `/api/` and `/media/` to the API.
+6. For the public Cloud galleries section, set `PARIVAAR_CLOUD_API_URL` to the Cloud API server origin (without `/api`) and `PARIVAAR_CLOUD_WEB_URL` to the public Cloud website origin. The UAT defaults are `http://127.0.0.1:3101` and `http://127.0.0.1:5174`; set the live HTTPS origins in the Website API's environment after deployment.
 
 ### Nginx proxy example
 
