@@ -275,7 +275,7 @@ function PhotoPlaceholder({ item, hero = false }) {
   );
 }
 
-export function usePublishedPortfolioImages(enabled = true) {
+export function usePublishedPortfolioImages(enabled = true, onStatusChange) {
   const [publishedImages, setPublishedImages] = useState([]);
 
   useEffect(() => {
@@ -286,7 +286,8 @@ export function usePublishedPortfolioImages(enabled = true) {
         const response = await fetch(PORTFOLIO_API_URL, { cache: "no-store" });
         if (!response.ok) throw new Error("The public portfolio could not be loaded.");
         const images = await response.json();
-        if (!active || !Array.isArray(images)) return;
+        if (!Array.isArray(images)) throw new Error("Invalid public portfolio response.");
+        if (!active) return;
 
         const mediaOrigin = import.meta.env.DEV
           ? window.location.origin
@@ -295,8 +296,12 @@ export function usePublishedPortfolioImages(enabled = true) {
           ...image,
           image: new URL(image.image, mediaOrigin).href,
         })));
+        onStatusChange?.("ready");
       } catch {
-        if (active) setPublishedImages([]);
+        if (active) {
+          setPublishedImages([]);
+          onStatusChange?.("down");
+        }
       }
     };
 
@@ -314,7 +319,7 @@ export function usePublishedPortfolioImages(enabled = true) {
       window.removeEventListener("focus", refreshWhenVisible);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
-  }, [enabled]);
+  }, [enabled, onStatusChange]);
 
   return publishedImages;
 }

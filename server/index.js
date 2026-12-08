@@ -79,14 +79,18 @@ app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.use((request, response, next) => {
   const origin = request.get("origin");
-  const allowedOrigin = process.env.CONTACT_ALLOWED_ORIGIN || "https://ctrlcreate94-ship-it.github.io";
-  if (origin === allowedOrigin) {
-    response.set("Access-Control-Allow-Origin", allowedOrigin);
+  const allowedOrigins = new Set([
+    "https://ctrlcreate94-ship-it.github.io",
+    ...(process.env.CONTACT_ALLOWED_ORIGIN || "").split(",").map((value) => value.trim()).filter(Boolean),
+  ]);
+  const originAllowed = allowedOrigins.has(origin);
+  if (originAllowed) {
+    response.set("Access-Control-Allow-Origin", origin);
     response.set("Vary", "Origin");
     response.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     response.set("Access-Control-Allow-Headers", "Content-Type");
   }
-  if (request.method === "OPTIONS") return response.sendStatus(origin === allowedOrigin ? 204 : 403);
+  if (request.method === "OPTIONS") return response.sendStatus(originAllowed ? 204 : 403);
   next();
 });
 app.use(express.json({ limit: "32kb" }));

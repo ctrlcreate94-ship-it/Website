@@ -5,7 +5,7 @@ import "./styles.css";
 
 const WEBSITE_API_URL = import.meta.env.DEV ? "/api" : (import.meta.env.VITE_CONTACT_API_URL || "https://www.parivaar.co.za/api");
 
-function usePublicCloudGalleries() {
+function usePublicCloudGalleries(onStatusChange) {
   const [galleries, setGalleries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -25,9 +25,13 @@ function usePublicCloudGalleries() {
             cover_url: gallery.cover_url ? new URL(gallery.cover_url, apiBase).href : null,
           })));
           setError(false);
+          onStatusChange?.("ready");
         }
       } catch {
-        if (active) setError(true);
+        if (active) {
+          setError(true);
+          onStatusChange?.("down");
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -52,9 +56,7 @@ function usePublicCloudGalleries() {
   return { galleries, loading, error };
 }
 
-function PublicCloudGalleries() {
-  const { galleries, loading, error } = usePublicCloudGalleries();
-
+function PublicCloudGalleries({ galleries, loading, error }) {
   return (
     <section className="cloud-galleries section-wrap section-space" aria-labelledby="cloud-galleries-title">
       <div className="section-heading">
@@ -91,8 +93,28 @@ function PublicCloudGalleries() {
 }
 
 function PortfolioPage() {
-  const publishedImages = usePublishedPortfolioImages();
+  const [portfolioStatus, setPortfolioStatus] = useState("checking");
+  const [cloudStatus, setCloudStatus] = useState("checking");
+  const publishedImages = usePublishedPortfolioImages(true, setPortfolioStatus);
+  const cloudGalleries = usePublicCloudGalleries(setCloudStatus);
   useScrollReveal();
+
+  if (portfolioStatus === "down" || cloudStatus === "down") {
+    return (
+      <main className="portfolio-server-down" role="alert">
+        <div className="portfolio-server-down__card">
+          <p className="eyebrow"><span className="eyebrow__line" /> A moment, please</p>
+          <h1>Our gallery server is temporarily unavailable.</h1>
+          <p>We can’t reach the portfolio right now. Please come back a little later, or return to the home page.</p>
+          <a className="button" href={import.meta.env.BASE_URL || "/"}>Go to the home page</a>
+        </div>
+      </main>
+    );
+  }
+
+  if (portfolioStatus === "checking" || cloudStatus === "checking" || cloudGalleries.loading) {
+    return <main className="portfolio-server-checking" role="status" aria-live="polite">Loading the portfolio…</main>;
+  }
 
   return (
     <>
@@ -137,7 +159,7 @@ function PortfolioPage() {
             <span>Scroll to explore</span><span className="hero__scroll-line" aria-hidden="true" />
           </a>
         </section>
-        <PublicCloudGalleries />
+        <PublicCloudGalleries {...cloudGalleries} />
       </main>
       <Footer />
     </>
