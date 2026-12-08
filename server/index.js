@@ -11,6 +11,7 @@ import { createClient } from "webdav";
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const publishedDirectory = path.resolve(projectRoot, process.env.PUBLISHED_DIR || "data/published");
 const catalogPath = path.resolve(projectRoot, process.env.PORTFOLIO_FILE || "data/portfolio.json");
+const reviewsPath = path.resolve(projectRoot, process.env.REVIEWS_FILE || "data/reviews.json");
 const sourceRoot = path.posix.normalize(`/${(process.env.NEXTCLOUD_SOURCE_PATH || "Photos").replace(/^\/+/, "")}`);
 const allowedExtensions = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"]);
 const contentTypes = {
@@ -28,7 +29,9 @@ const cookieName = "parivaar_admin";
 const sessionDurationMs = 8 * 60 * 60 * 1000;
 const loginFailures = new Map();
 const contactSubmissions = new Map();
+const reviewSubmissions = new Map();
 const app = express();
+let reviewWriteQueue = Promise.resolve();
 let publicCloudGalleryCache = { expiresAt: 0, galleries: [] };
 
 async function readPublicCloudGalleries() {
@@ -79,7 +82,7 @@ app.use((request, response, next) => {
   if (origin === allowedOrigin) {
     response.set("Access-Control-Allow-Origin", allowedOrigin);
     response.set("Vary", "Origin");
-    response.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+    response.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     response.set("Access-Control-Allow-Headers", "Content-Type");
   }
   if (request.method === "OPTIONS") return response.sendStatus(origin === allowedOrigin ? 204 : 403);
@@ -163,6 +166,48 @@ async function writeCatalog(items) {
   const temporaryPath = `${catalogPath}.${crypto.randomUUID()}.tmp`;
   await writeFile(temporaryPath, `${JSON.stringify(items, null, 2)}\n`, "utf8");
   await rename(temporaryPath, catalogPath);
+}
+
+async function readSubmittedReviews() {
+  try {
+    const reviews = JSON.parse(await readFile(reviewsPath, "utf8"));
+    return Array.isArray(reviews) ? reviews : [];
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
+}
+
+async function writeSubmittedReviews(reviews) {
+  await mkdir(path.dirname(reviewsPath), { recursive: true });
+  const temporaryPath = `${reviewsPath}.${crypto.randomUUID()}.tmp`;
+  await writeFile(temporaryPath, `${JSON.stringify(reviews, null, 2)}\n`, "utf8");
+  await rename(temporaryPath, reviewsPath);
+}
+
+function appendSubmittedReview(review) {
+  const operation = reviewWriteQueue.then(async () => {
+    const reviews = await readSubmittedReviews();
+    reviews.unshift(review);
+    await writeSubmittedReviews(reviews);
+    return reviews;
+  });
+  reviewWriteQueue = operation.catch(() => undefined);
+  return operation;
+}
+
+function checkReviewLimit(request, response) {
+  const key = request.ip;
+  const current = reviewSubmissions.get(key);
+  if (current && current.expiresAt > Date.now() && current.count >= 3) {
+    response.status(429).json({ error: "You’ve sent several reviews recently. Please try again later." });
+    return false;
+  }
+  reviewSubmissions.set(key, {
+    count: current?.expiresAt > Date.now() ? current.count + 1 : 1,
+    expiresAt: current?.expiresAt > Date.now() ? current.expiresAt : Date.now() + 60 * 60 * 1000,
+  });
+  return true;
 }
 
 async function findPublishedImages(directory = publishedDirectory, relativeDirectory = "") {
@@ -266,47 +311,118 @@ app.post("/api/contact", async (request, response) => {
   }
 });
 
-app.get("/api/reviews", async (_request, response) => {
-  const { GOOGLE_PLACES_API_KEY, GOOGLE_PLACE_ID } = process.env;
+app.get("/api/reviews", async (_request, response, next) => {
   response.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
-  if (!GOOGLE_PLACES_API_KEY || !GOOGLE_PLACE_ID) {
-    return response.status(503).json({ error: "Google Reviews are not configured on the server." });
-  }
 
   try {
-    const googleResponse = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(GOOGLE_PLACE_ID)}`, {
-      headers: {
-        "X-Goog-Api-Key": GOOGLE_PLACES_API_KEY,
-        "X-Goog-FieldMask": "id,displayName,rating,userRatingCount,reviews,googleMapsUri",
-      },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!googleResponse.ok) {
-      console.error("Google Reviews request failed:", googleResponse.status);
-      return response.status(502).json({ error: "Google Reviews could not be loaded right now." });
+    const submittedReviews = await readSubmittedReviews();
+    const { GOOGLE_PLACES_API_KEY, GOOGLE_PLACE_ID } = process.env;
+    let place = null;
+
+    if (GOOGLE_PLACES_API_KEY && GOOGLE_PLACE_ID) {
+      try {
+        const googleResponse = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(GOOGLE_PLACE_ID)}`, {
+          headers: {
+            "X-Goog-Api-Key": GOOGLE_PLACES_API_KEY,
+            "X-Goog-FieldMask": "id,displayName,rating,userRatingCount,reviews,googleMapsUri",
+          },
+          signal: AbortSignal.timeout(5000),
+        });
+        if (googleResponse.ok) place = await googleResponse.json();
+        else console.error("Google Reviews request failed:", googleResponse.status);
+      } catch (error) {
+        console.error("Google Reviews request failed:", error.name || "error");
+      }
     }
 
-    const place = await googleResponse.json();
+    const customerReviews = submittedReviews.map((review) => ({
+      id: review.id,
+      rating: review.rating,
+      text: review.text,
+      author: review.name,
+      authorUri: null,
+      authorPhoto: null,
+      relativeTime: new Date(review.createdAt).toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" }),
+      publishTime: review.createdAt,
+      googleMapsUri: null,
+      flagContentUri: null,
+      source: "Parivaar Photography",
+    }));
+    const googleReviews = (place?.reviews || []).map((review) => ({
+      id: review.name || review.publishTime || crypto.randomUUID(),
+      rating: review.rating ?? null,
+      text: review.text?.text || "",
+      author: review.authorAttribution?.displayName || "Google user",
+      authorUri: review.authorAttribution?.uri || null,
+      authorPhoto: review.authorAttribution?.photoUri || null,
+      relativeTime: review.relativePublishTimeDescription || "",
+      publishTime: review.publishTime || null,
+      googleMapsUri: review.googleMapsUri || null,
+      flagContentUri: review.flagContentUri || null,
+      source: "Google",
+    }));
+
     response.json({
-      businessName: place.displayName?.text || "Parivaar Photography",
-      rating: place.rating ?? null,
-      reviewCount: place.userRatingCount ?? 0,
-      mapsUri: place.googleMapsUri || null,
-      reviews: (place.reviews || []).map((review) => ({
-        rating: review.rating ?? null,
-        text: review.text?.text || "",
-        author: review.authorAttribution?.displayName || "Google user",
-        authorUri: review.authorAttribution?.uri || null,
-        authorPhoto: review.authorAttribution?.photoUri || null,
-        relativeTime: review.relativePublishTimeDescription || "",
-        publishTime: review.publishTime || null,
-        googleMapsUri: review.googleMapsUri || null,
-        flagContentUri: review.flagContentUri || null,
-      })),
+      businessName: place?.displayName?.text || "Parivaar Photography",
+      rating: place?.rating ?? null,
+      reviewCount: place?.userRatingCount ?? 0,
+      customerRating: submittedReviews.length
+        ? submittedReviews.reduce((total, review) => total + review.rating, 0) / submittedReviews.length
+        : null,
+      customerReviewCount: submittedReviews.length,
+      mapsUri: place?.googleMapsUri || null,
+      reviews: [...customerReviews, ...googleReviews],
     });
   } catch (error) {
-    console.error("Google Reviews request failed:", error.name || "error");
-    response.status(502).json({ error: "Google Reviews could not be loaded right now." });
+    next(error);
+  }
+});
+
+app.post("/api/reviews", async (request, response, next) => {
+  response.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+  const { name, rating, text, website } = request.body || {};
+  if (typeof website === "string" && website.trim()) {
+    return response.status(201).json({ success: true, review: null });
+  }
+
+  const cleanName = typeof name === "string" ? name.trim().replace(/\s+/g, " ") : "";
+  const cleanText = typeof text === "string" ? text.replace(/\r\n?/g, "\n").trim() : "";
+  if (cleanName.length < 2 || cleanName.length > 80
+    || !Number.isInteger(rating) || rating < 1 || rating > 5
+    || cleanText.length < 5 || cleanText.length > 2000) {
+    return response.status(400).json({ error: "Please add your name, a rating from 1 to 5, and a short review." });
+  }
+  if (!checkReviewLimit(request, response)) return;
+
+  try {
+    const review = {
+      id: crypto.randomUUID(),
+      name: cleanName,
+      rating,
+      text: cleanText,
+      createdAt: new Date().toISOString(),
+    };
+    const savedReviews = await appendSubmittedReview(review);
+    response.status(201).json({
+      success: true,
+      review: {
+        id: review.id,
+        rating: review.rating,
+        text: review.text,
+        author: review.name,
+        authorUri: null,
+        authorPhoto: null,
+        relativeTime: new Date(review.createdAt).toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" }),
+        publishTime: review.createdAt,
+        googleMapsUri: null,
+        flagContentUri: null,
+        source: "Parivaar Photography",
+      },
+      customerRating: savedReviews.reduce((total, item) => total + item.rating, 0) / savedReviews.length,
+      customerReviewCount: savedReviews.length,
+    });
+  } catch (error) {
+    next(error);
   }
 });
 
@@ -519,6 +635,7 @@ const port = Number(process.env.PORT) || 3001;
 
 await mkdir(publishedDirectory, { recursive: true });
 await mkdir(path.dirname(catalogPath), { recursive: true });
+await mkdir(path.dirname(reviewsPath), { recursive: true });
 try {
   await stat(catalogPath);
 } catch (error) {

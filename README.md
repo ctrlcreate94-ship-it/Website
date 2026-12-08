@@ -42,3 +42,7 @@ Only JPEG, PNG, WebP, GIF, and AVIF images up to 30 MB are listed. The API autom
 ## Contact form email
 
 The contact form posts to `/api/contact` on the Node API. The API sends messages through the Hozit mailbox using SMTP over SSL/TLS. GitHub Pages cannot run the Node API, so the Ubuntu API must be publicly reachable over HTTPS and reverse proxy `/api/` to port `3001`. Set `SMTP_HOST=server.hozit.co.za`, `SMTP_PORT=465`, `SMTP_USER` to the full mailbox address, `SMTP_PASSWORD` to that mailbox's password, and `CONTACT_TO_EMAIL` to the address that receives enquiries in the API server's `.env`. The SMTP password stays on the server and must never be added to frontend code or a `VITE_` variable. Configure the GitHub Actions repository variable `VITE_CONTACT_API_URL` to the API base URL ending in `/api` (for example `https://api.example.co.za/api`). Set `CONTACT_ALLOWED_ORIGIN` to the exact website origin, without a path. The visitor's address is kept in Reply-To so the photographer can respond directly.
+
+## Customer reviews
+
+The Reviews page accepts a name, a 1–5 star rating, and a written review. Submissions are published immediately and stored on the API server in `REVIEWS_FILE` (default `./data/reviews.json`); keep that file on persistent, writable server storage and include it in backups. Public submissions are limited to three per IP address per hour. The API returns customer reviews even when Google Places reviews are not configured; when Google Places is configured, both sources appear on the page.
