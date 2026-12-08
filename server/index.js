@@ -12,6 +12,7 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 const publishedDirectory = path.resolve(projectRoot, process.env.PUBLISHED_DIR || "data/published");
 const catalogPath = path.resolve(projectRoot, process.env.PORTFOLIO_FILE || "data/portfolio.json");
 const reviewsPath = path.resolve(projectRoot, process.env.REVIEWS_FILE || "data/reviews.json");
+const diaryReviewsPath = path.resolve(projectRoot, process.env.DIARY_REVIEWS_FILE || "data/diary-reviews.json");
 const sourceRoot = path.posix.normalize(`/${(process.env.NEXTCLOUD_SOURCE_PATH || "Photos").replace(/^\/+/, "")}`);
 const allowedExtensions = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif"]);
 const contentTypes = {
@@ -168,9 +169,9 @@ async function writeCatalog(items) {
   await rename(temporaryPath, catalogPath);
 }
 
-async function readSubmittedReviews() {
+async function readSubmittedReviews(filePath = reviewsPath) {
   try {
-    const reviews = JSON.parse(await readFile(reviewsPath, "utf8"));
+    const reviews = JSON.parse(await readFile(filePath, "utf8"));
     return Array.isArray(reviews) ? reviews : [];
   } catch (error) {
     if (error.code === "ENOENT") return [];
@@ -178,18 +179,18 @@ async function readSubmittedReviews() {
   }
 }
 
-async function writeSubmittedReviews(reviews) {
-  await mkdir(path.dirname(reviewsPath), { recursive: true });
-  const temporaryPath = `${reviewsPath}.${crypto.randomUUID()}.tmp`;
+async function writeSubmittedReviews(reviews, filePath = reviewsPath) {
+  await mkdir(path.dirname(filePath), { recursive: true });
+  const temporaryPath = `${filePath}.${crypto.randomUUID()}.tmp`;
   await writeFile(temporaryPath, `${JSON.stringify(reviews, null, 2)}\n`, "utf8");
-  await rename(temporaryPath, reviewsPath);
+  await rename(temporaryPath, filePath);
 }
 
-function appendSubmittedReview(review) {
+function appendSubmittedReview(review, filePath = reviewsPath) {
   const operation = reviewWriteQueue.then(async () => {
-    const reviews = await readSubmittedReviews();
+    const reviews = await readSubmittedReviews(filePath);
     reviews.unshift(review);
-    await writeSubmittedReviews(reviews);
+    await writeSubmittedReviews(reviews, filePath);
     return reviews;
   });
   reviewWriteQueue = operation.catch(() => undefined);
@@ -417,6 +418,80 @@ app.post("/api/reviews", async (request, response, next) => {
         googleMapsUri: null,
         flagContentUri: null,
         source: "Parivaar Photography",
+      },
+      customerRating: savedReviews.reduce((total, item) => total + item.rating, 0) / savedReviews.length,
+      customerReviewCount: savedReviews.length,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get("/api/diary-reviews", async (_request, response, next) => {
+  response.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+
+  try {
+    const submittedReviews = await readSubmittedReviews(diaryReviewsPath);
+    response.json({
+      businessName: "The Dharma Diary",
+      customerRating: submittedReviews.length
+        ? submittedReviews.reduce((total, review) => total + review.rating, 0) / submittedReviews.length
+        : null,
+      customerReviewCount: submittedReviews.length,
+      reviews: submittedReviews.map((review) => ({
+        id: review.id,
+        rating: review.rating,
+        text: review.text,
+        author: review.name,
+        authorUri: null,
+        authorPhoto: null,
+        relativeTime: new Date(review.createdAt).toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" }),
+        publishTime: review.createdAt,
+        source: "The Dharma Diary",
+      })),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/diary-reviews", async (request, response, next) => {
+  response.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+  const { name, rating, text, website } = request.body || {};
+  if (typeof website === "string" && website.trim()) {
+    return response.status(201).json({ success: true, review: null });
+  }
+
+  const cleanName = typeof name === "string" ? name.trim().replace(/\s+/g, " ") : "";
+  const cleanText = typeof text === "string" ? text.replace(/\r\n?/g, "\n").trim() : "";
+  if (cleanName.length < 2 || cleanName.length > 80
+    || !Number.isInteger(rating) || rating < 1 || rating > 5
+    || cleanText.length < 5 || cleanText.length > 2000) {
+    return response.status(400).json({ error: "Please add your name, a rating from 1 to 5, and a short review." });
+  }
+  if (!checkReviewLimit(request, response)) return;
+
+  try {
+    const review = {
+      id: crypto.randomUUID(),
+      name: cleanName,
+      rating,
+      text: cleanText,
+      createdAt: new Date().toISOString(),
+    };
+    const savedReviews = await appendSubmittedReview(review, diaryReviewsPath);
+    response.status(201).json({
+      success: true,
+      review: {
+        id: review.id,
+        rating: review.rating,
+        text: review.text,
+        author: review.name,
+        authorUri: null,
+        authorPhoto: null,
+        relativeTime: new Date(review.createdAt).toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" }),
+        publishTime: review.createdAt,
+        source: "The Dharma Diary",
       },
       customerRating: savedReviews.reduce((total, item) => total + item.rating, 0) / savedReviews.length,
       customerReviewCount: savedReviews.length,
