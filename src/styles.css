@@ -5911,6 +5911,40 @@ body { background-color: #fff; }
 .review-success-dialog > p:not(.eyebrow) { margin: 0 auto 25px; max-width: 320px; color: var(--muted); font-size: 13px; line-height: 1.75; }
 .review-success-dialog .button { min-width: 132px; }
 
+/* Recolor the transparent logo artwork in Parivaar gold and blue on hover/focus. */
+.brand:has(> .brand__logo) {
+  position: relative;
+}
+
+.brand:has(> .brand__logo)::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, #287db8 4%, #e6a916 54%, #285f95 100%);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+  -webkit-mask: url("/images/ParivaarLogo-transparent.png") center / contain no-repeat;
+  mask: url("/images/ParivaarLogo-transparent.png") center / contain no-repeat;
+}
+
+.brand:hover > .brand__logo,
+.brand:focus-visible > .brand__logo {
+  opacity: 0;
+}
+
+.brand:hover::after,
+.brand:focus-visible::after {
+  opacity: 1;
+}
+
+.brand__logo { transition: opacity 220ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .brand__logo,
+  .brand:has(> .brand__logo)::after { transition: none; }
+}
+
 @keyframes review-success-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes review-success-arrive { from { opacity: 0; transform: translateY(13px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes review-success-pop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.08); } 100% { transform: scale(1); } }
