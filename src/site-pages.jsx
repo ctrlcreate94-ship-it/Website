@@ -289,6 +289,7 @@ function DharmaDiaryReviews() {
       {dialogOpen && <div className="review-success-overlay" onMouseDown={(event) => event.target === event.currentTarget && setDialogOpen(false)}>
         <section className="review-success-dialog" role="dialog" aria-modal="true" aria-labelledby="diary-review-success-title" aria-describedby="diary-review-success-description">
           <div className="review-success-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="m8 16.5 5.2 5.2L24.5 10" /></svg></div>
+
           <p className="eyebrow"><span className="eyebrow__line" /> Thank you</p>
           <h2 id="diary-review-success-title">Diary review shared successfully.</h2>
           <p id="diary-review-success-description">Your thoughts about The Dharma Diary are now live.</p>
@@ -332,7 +333,25 @@ const pages = {
     ],
     note: "Menu choices, guest numbers and dietary requirements can be discussed during your enquiry.",
   },
-  diary: {
+    events: {
+    page: "events",
+    eyebrow: "PARIVAAR EVENTS",
+    title: "Celebrate, gather, remember.",
+    intro: "From weddings and family celebrations to corporate gatherings, we bring thoughtful catering and keepsakes together for the moments that matter.",
+    image: "images/hero-indian-wedding-pexels-18361996.jpg",
+    imageAlt: "Family and guests coming together for a celebration",
+    action: "Plan your event",
+    cards: [
+      { title: "Weddings", text: "Plan the food for your wedding gathering as part of the wider celebration.", image: "images/portfolio/engagement-01.jpg", alt: "A couple celebrating with family" },
+      { title: "Functions & family events", text: "Discuss catering options for the occasions that bring your family and community together.", image: "images/portfolio/engagement-04.jpg", alt: "A family celebration" },
+      { title: "Corporate gatherings", text: "Get in touch to talk through catering for your company event or gathering.", image: "images/portfolio/engagement-07.jpg", alt: "Guests at a gathering" },
+      { title: "Albums & photobooks", text: "Bring a collection of favourite photographs together in a format made to revisit and share.", image: "images/portfolio/engagement-02.jpg", alt: "A couple sharing a quiet moment" },
+      { title: "Canvas & wall pieces", text: "Choose a photograph that deserves a place in your home and ask us about print options.", image: "images/portfolio/engagement-05.jpg", alt: "A framed celebration photograph" },
+      { title: "Custom printing", text: "Ask about invitations, welcome boards and other printed details for your celebration.", image: "images/portfolio/engagement-08.jpg", alt: "Printed details for an event" },
+    ],
+    note: "Menu choices, guest numbers, invitations, albums and print options can all be discussed in one enquiry.",
+  },
+diary: {
     page: "diary",
     eyebrow: "THE DHARMA DIARY",
     title: "A diary for the year ahead.",

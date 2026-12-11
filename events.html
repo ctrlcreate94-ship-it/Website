@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#304638" />
+        <meta name="description" content="Plan weddings, family celebrations and gatherings with catering, prints and keepsakes from Parivaar Events." />
+    <meta property="og:title" content="Events — Parivaar Events" />
+        <meta property="og:description" content="Explore catering and keepsakes for weddings, family celebrations, functions and corporate gatherings." />
+    <meta property="og:type" content="website" />
+    <title>Events — Parivaar Events</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body data-site-page="events">
+    <div id="root"></div>
+    <script>
+      try {
+        if (sessionStorage.getItem("parivaar-page-transition")) {
+          const style = document.createElement("style");
+          style.textContent = "html,body,#root{background:#173b32!important}#root{visibility:hidden}";
+          document.head.append(style);
+          window.__parivaarTransitionStyle = style;
+        }
+      } catch {}
+    </script>
+    <script type="module" src="/src/site-pages.jsx"></script>
+  </body>
+</html>

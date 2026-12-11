@@ -14,15 +14,17 @@ const PORTFOLIO_API_URL = import.meta.env.DEV
   : `${CONTACT_API_URL.replace(/\/$/, "")}/portfolio`;
 const PAGE_TRANSITION_KEY = "parivaar-page-transition";
 const PAGE_TRANSITION_MS = 850;
-const PAGE_ORDER = ["home", "portfolio", "reviews", "photography", "prints", "catering", "diary", "contact"];
 
-function pageFromPath(pathname) {
-  if (pathname.endsWith("/portfolio.html")) return "portfolio";
+
+const PAGE_ORDER = ["home", "portfolio", "reviews", "photography", "prints", "catering", "events", "diary", "contact"];
+  function pageFromPath(pathname) {
+if (pathname.endsWith("/portfolio.html")) return "portfolio";
   if (pathname.endsWith("/reviews.html")) return "reviews";
   if (pathname.endsWith("/packages.html")) return "photography";
   if (pathname.endsWith("/prints.html")) return "prints";
   if (pathname.endsWith("/catering.html")) return "catering";
-  if (pathname.endsWith("/the-dharma-diary.html")) return "diary";
+    if (pathname.endsWith("/events.html")) return "events";
+if (pathname.endsWith("/the-dharma-diary.html")) return "diary";
   if (pathname.endsWith("/contact.html")) return "contact";
   return "home";
 }
@@ -201,8 +203,8 @@ function Header({ page = "home" }) {
     { id: "portfolio", label: "Portfolio", file: "portfolio.html", anchor: "portfolio" },
     { id: "reviews", label: "Reviews", file: "reviews.html", anchor: "reviews" },
     { id: "photography", label: "Photography", file: "packages.html", anchor: "packages" },
-    { id: "prints", label: "Prints", file: "prints.html", anchor: "prints" },
-    { id: "catering", label: "Catering", file: "catering.html", anchor: "catering" },
+        { id: "events", label: "Events", file: "events.html", anchor: "events" },
+    
     { id: "diary", label: "The Dharma Diary", file: "the-dharma-diary.html", anchor: "diary" },
     { id: "contact", label: "Contact", file: "contact.html", anchor: "contact" },
   ];
@@ -364,9 +366,9 @@ function Hero() {
     <section className="hero section-wrap" id="home" aria-labelledby="hero-title">
       <div className="hero__copy">
         <p className="eyebrow"><span className="eyebrow__line" />Family celebrations</p>
-        <h1 id="hero-title">Every celebration,<br /><em>a living heirloom.</em></h1>
+        <h1 id="hero-title">Capturing Memories.</h1>
         <p className="hero__intro">
-          From the first ceremony to the final dance, we preserve the colour, warmth and togetherness of your story.
+          LET US CAPTURE YOUR NEXT CHAPTER
         </p>
         <a className="button" href={`${BASE_URL}contact.html`}>
           Plan your celebration <ArrowIcon />
@@ -549,10 +551,13 @@ function InspirationSection() {
       <div className="story-note__inner section-wrap">
         <div className="story-note__heading">
           <p className="eyebrow"><span className="eyebrow__line" /> The moments in between</p>
-          <h2 id="story-note-title">The best bits don’t always<br /><em>make the schedule.</em></h2>
+          <h2 id="story-note-title">Beyond <br /><em>Photography.</em></h2>
         </div>
         <div className="story-note__body">
-          <p>Your mum fixing your outfit. The cousins taking over the dance floor. That deep breath before you walk in. We’ll be watching for those moments too.</p>
+          <p>From photography and videography to gift packaging, trousseau trays, catering, sweetmeats, invitations and printing, we offer a range of services to make planning your special occasion a little easier.
+             Our passion for culture and tradition also extends to our own publications, including The Dharma Diary, encouraging families to stay connected to their heritage and pass it on to future generations.
+             Whether you're celebrating a milestone, preparing for a function or simply looking for something special, we'd love to be part of it.
+             Get in touch and let's chat about what you need.</p>
           <a className="text-link" href={`${BASE_URL}contact.html`}>Tell us about your day <ArrowIcon diagonal /></a>
         </div>
       </div>
@@ -564,12 +569,14 @@ function KindWords() {
   return (
     <section className="kind-words section-space" aria-label="Our approach">
       <div className="kind-words__inner section-wrap">
-        <p className="eyebrow"><span className="eyebrow__line" /> Our approach</p>
+        <p className="eyebrow"><span className="eyebrow__line" /> Who we are</p>
         <blockquote>
-          “Not only how the celebration looked,
-          but how its blessings felt to carry.”
+          Parivaar - meaning family.
         </blockquote>
-        <p className="kind-words__client">Parivaar Photography <span>Honest stories, thoughtfully told</span></p>
+        <p className="kind-words__client"><span>
+          We are a family run business with experience in South African Indian weddings, religious ceremonies and special occasions.
+          We understand how much time, effort and love go into planning these celebrations, and we'd love to help you with yours.
+        </span></p>
         <a className="kind-words__reviews-link" href={`${BASE_URL}reviews.html`}>Read our Google reviews <ArrowIcon diagonal /></a>
       </div>
     </section>
@@ -737,7 +744,7 @@ function Footer() {
     <footer className="site-footer">
       <div className="site-footer__inner section-wrap">
         <Brand footer />
-        <p className="site-footer__tagline">Tradition. Family. Forever.</p>
+        <p className="site-footer__tagline">Capturing Memories</p>
         <p className="site-footer__copyright">© {new Date().getFullYear()} Parivaar Photography</p>
       </div>
       <button

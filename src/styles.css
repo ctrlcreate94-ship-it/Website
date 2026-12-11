@@ -5914,6 +5914,14 @@ body { background-color: #fff; }
   animation: review-success-draw 380ms 250ms ease-out forwards;
 }
 
+.site-header {
+  border-bottom: 0;
+}
+
+.hero::before {
+  display: none;
+}
+
 .review-success-dialog > .eyebrow { justify-content: center; color: var(--green-light); }
 .review-success-dialog h2 { margin: 14px 0 10px; color: var(--ink); font: 400 clamp(30px, 5vw, 40px)/1.1 var(--serif); }
 .review-success-dialog > p:not(.eyebrow) { margin: 0 auto 25px; max-width: 320px; color: var(--muted); font-size: 13px; line-height: 1.75; }

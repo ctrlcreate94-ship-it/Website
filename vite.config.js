@@ -27,6 +27,7 @@ export default defineConfig(({ mode }) => {
           contact: resolve(root, "contact.html"),
           prints: resolve(root, "prints.html"),
           catering: resolve(root, "catering.html"),
+                events: resolve(root, "events.html"),
           diary: resolve(root, "the-dharma-diary.html"),
           admin: resolve(root, "admin.html"),
         },
