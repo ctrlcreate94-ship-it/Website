@@ -571,7 +571,7 @@ function KindWords() {
       <div className="kind-words__inner section-wrap">
         <p className="eyebrow"><span className="eyebrow__line" /> Who we are</p>
         <blockquote>
-          Parivaar - meaning family.
+          "Parivaar - meaning family."
         </blockquote>
         <p className="kind-words__client"><span>
           We are a family run business with experience in South African Indian weddings, religious ceremonies and special occasions.
