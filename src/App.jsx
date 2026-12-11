@@ -2,6 +2,20 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const BASE_URL = import.meta.env.BASE_URL;
 const INSTAGRAM_URL = "https://www.instagram.com/parivaarphotography/";
+const INSTAGRAM_POSTS = [
+  ["post-01.jpg", "https://www.instagram.com/parivaarphotography/p/DgwrY0zF_QE/"],
+  ["post-02.jpg", "https://www.instagram.com/parivaarphotography/p/DgcFBMmDWXc/"],
+  ["post-03.jpg", "https://www.instagram.com/parivaarphotography/p/DgHeqLTDcU4/"],
+  ["post-04.jpg", "https://www.instagram.com/parivaarphotography/p/Df6msKCCIyZ/"],
+  ["post-05.jpg", "https://www.instagram.com/parivaarphotography/p/DfmAVvVCJzp/"],
+  ["post-06.jpg", "https://www.instagram.com/parivaarphotography/p/DetTRTZCte_/"],
+  ["post-07.jpg", "https://www.instagram.com/parivaarphotography/p/DeYwfmMCGH4/"],
+  ["post-08.jpg", "https://www.instagram.com/parivaarphotography/p/DeWLrbpDaR6/"],
+  ["post-09.jpg", "https://www.instagram.com/parivaarphotography/p/DeL4hlDDa8M/"],
+  ["post-10.jpg", "https://www.instagram.com/parivaarphotography/p/Dd8b-beCM9f/"],
+  ["post-11.jpg", "https://www.instagram.com/parivaarphotography/p/DdqaQqLDY9c/"],
+  ["post-12.jpg", "https://www.instagram.com/parivaarphotography/p/DdVz5D4iNS8/"],
+];
 const FACEBOOK_URL = "https://www.facebook.com/ParivaarPhotography";
 const PHONE_NUMBER = "081 486 8063";
 const PHONE_LINK = "tel:+27814868063";
@@ -518,26 +532,30 @@ function Services() {
 }
 
 function Process() {
-  const steps = [
-    { number: "01", title: "Share your story", text: "Tell us about the families, traditions and moments that matter most." },
-    { number: "02", title: "Shape the day", text: "We map the ceremonies and timeframes so nothing meaningful gets missed." },
-    { number: "03", title: "Treasure the memory", text: "Receive your finished photographs and film, ready to share across generations." },
-  ];
+  return <InstagramMarquee />;
+}
 
+function InstagramMarquee() {
   return (
-    <section className="process section-space" aria-labelledby="process-title">
-      <div className="process__inner section-wrap">
-        <div className="process__heading">
-          <p className="eyebrow"><span className="eyebrow__line" /> From hello to keepsake</p>
-          <h2 id="process-title">A simple way<br />to <em>begin.</em></h2>
+    <section className="instagram-marquee" aria-label="Recent Instagram photographs">
+      <div className="instagram-marquee__heading section-wrap">
+        <div>
+          <p className="eyebrow">FOLLOW OUR JOURNEY</p>
+          <h2>Moments from Instagram</h2>
         </div>
-        <div className="process__steps">
-          {steps.map((step) => (
-            <article className="process-step" key={step.number}>
-              <span className="process-step__number">{step.number}</span>
-              <h3>{step.title}</h3>
-              <p>{step.text}</p>
-            </article>
+        <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Follow @parivaarphotography ↗</a>
+      </div>
+      <div className="instagram-marquee__viewport">
+        <div className="instagram-marquee__track">
+          {[0, 1].map((copy) => (
+            <div className="instagram-marquee__group" key={copy} aria-hidden={copy === 1}>
+              {INSTAGRAM_POSTS.map(([image, url], index) => (
+                <a className="instagram-marquee__card" href={url} target="_blank" rel="noopener noreferrer" key={image} tabIndex={copy === 1 ? -1 : undefined}>
+                  <img src={`${BASE_URL}images/instagram/${image}`} alt={`Parivaar Photography Instagram post ${index + 1}`} loading="lazy" />
+                  <span>View on Instagram ↗</span>
+                </a>
+              ))}
+            </div>
           ))}
         </div>
       </div>

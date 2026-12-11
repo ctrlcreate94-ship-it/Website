@@ -5408,6 +5408,62 @@ body { background-color: #fff; }
   }
 }
 
+.instagram-marquee {
+  padding: clamp(38px, 5vw, 68px) 0 30px;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.instagram-marquee__heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.instagram-marquee__heading .eyebrow { margin: 0 0 8px; }
+.instagram-marquee__heading h2 { margin: 0; }
+.instagram-marquee__heading > a { flex: 0 0 auto; color: var(--purple); text-decoration: none; font-size: .9rem; }
+.instagram-marquee__heading > a:hover { color: var(--teal); }
+
+.instagram-marquee__viewport { overflow: hidden; }
+.instagram-marquee__track { display: flex; width: max-content; animation: instagram-marquee-scroll 72s linear infinite; }
+.instagram-marquee__group { display: flex; flex: 0 0 auto; gap: 18px; padding-right: 18px; }
+.instagram-marquee__card {
+  position: relative;
+  display: block;
+  width: clamp(190px, 22vw, 290px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #eee;
+}
+.instagram-marquee__card img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .45s ease; }
+.instagram-marquee__card:hover img, .instagram-marquee__card:focus-visible img { transform: scale(1.045); }
+.instagram-marquee__card span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 28px 14px 12px;
+  color: white;
+  font-size: .78rem;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .58));
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.instagram-marquee__card:hover span, .instagram-marquee__card:focus-visible span { opacity: 1; }
+.instagram-marquee__viewport:hover .instagram-marquee__track,
+.instagram-marquee__viewport:focus-within .instagram-marquee__track { animation-play-state: paused; }
+@keyframes instagram-marquee-scroll { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .instagram-marquee__track { animation: none; }
+  .instagram-marquee__card img, .instagram-marquee__card span { transition: none; }
+}
+@media (max-width: 600px) {
+  .instagram-marquee__heading { align-items: start; flex-direction: column; gap: 12px; }
+  .instagram-marquee__card { width: 62vw; }
+}
+
 .site-footer-feather {
   position: relative;
   width: 100%;
